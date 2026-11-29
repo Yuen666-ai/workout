@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14161b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="减脂训练">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>8周减脂训练计划</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout: one thumb-width column. Sticky week bar on top, today's session as a stack of exercise cards, rest timer docked to the bottom edge. Plate colours (red 25 / blue 20 / yellow 15 / green 10) mark the day type. */
+:root{
+  --bg:#14161b;
+  --surface:#1c2028;
+  --surface2:#252a34;
+  --line:#313846;
+  --fg:#eef1f5;
+  --muted:#8e97a8;
+  --plate-a:#e5484d;
+  --plate-b:#4583f7;
+  --plate-c:#f2b631;
+  --plate-ok:#36b37e;
+  --plate-rest:#5b6475;
+  --acc:var(--plate-a);
+  --font-num:"Barlow Condensed","DIN Condensed","Arial Narrow",sans-serif;
+  --font-body:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --r-card:14px;
+  --r-ctl:10px;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 120px;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+body.t-A{--acc:var(--plate-a)} body.t-B{--acc:var(--plate-b)} body.t-C{--acc:var(--plate-c)} body.t-R{--acc:var(--plate-rest)}
+.wrap{max-width:560px;margin:0 auto}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:6px}
+a{color:inherit}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+h1,h2,h3{text-wrap:balance;margin:0}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px 8px;border-bottom:1px solid var(--line);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)))}
+.top-in{padding-inline:max(16px,env(safe-area-inset-left,0px));max-width:592px;margin:0 auto;display:grid;gap:10px}
+.tabs{display:flex;gap:6px;align-items:center}
+.tab{padding:8px 14px;border-radius:999px;color:var(--muted);font-weight:500}
+.tab[aria-selected="true"]{background:var(--surface2);color:var(--fg)}
+.tabs .spacer{flex:1}
+.wake{font-size:13px;color:var(--muted);padding:8px 10px;border-radius:999px;border:1px solid var(--line)}
+.wake[aria-pressed="true"]{color:var(--fg);border-color:var(--plate-ok)}
+.weeks{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.weeks::-webkit-scrollbar{display:none}
+.wk{flex:1 1 0;min-width:36px;height:38px;border-radius:var(--r-ctl);background:var(--surface);color:var(--muted);font-family:var(--font-num);font-size:17px;font-weight:600}
+.wk[aria-current="true"]{background:var(--fg);color:var(--bg)}
+.wk.now{box-shadow:inset 0 -3px 0 var(--acc)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{display:grid;justify-items:center;gap:2px;padding:6px 0 7px;border-radius:var(--r-ctl);color:var(--muted)}
+.day[aria-current="true"]{background:var(--surface2);color:var(--fg)}
+.day .dn{font-size:12px}
+.day .dd{font-family:var(--font-num);font-size:18px;font-weight:600;line-height:1}
+.day.today .dd{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.pip{width:14px;height:14px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;color:var(--bg)}
+.pip.A{background:var(--plate-a)} .pip.B{background:var(--plate-b)} .pip.C{border:2px solid var(--plate-c)} .pip.R{border:2px solid var(--line)}
+.pip.full::after{content:"✓"} .pip.C.full{background:var(--plate-c)}
+.pip.part{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--plate-ok)}
+
+/* hero */
+.hero{display:grid;gap:12px;padding-block:22px 8px}
+.hero-meta{color:var(--muted);font-size:14px}
+.hero-row{display:flex;align-items:center;gap:16px}
+.plate{width:78px;height:78px;flex:0 0 auto}
+.hero h1{font-family:var(--font-num);font-size:56px;font-weight:700;line-height:.95;letter-spacing:.005em}
+.hero h1 small{display:block;font-family:var(--font-body);font-size:15px;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:8px;line-height:1.45}
+.prog{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--plate-ok);transition:width .3s}
+.prog-txt{font-size:13px;color:var(--muted);display:flex;justify-content:space-between}
+.swap{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;color:var(--fg);background:var(--surface)}
+.chip[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,var(--surface))}
+.note{background:var(--surface);border-radius:var(--r-card);padding:12px 14px;font-size:14px;color:var(--muted)}
+.note b{color:var(--fg)}
+
+/* sections */
+.sec{display:grid;gap:10px;padding-top:26px}
+.sec-h{display:flex;align-items:baseline;gap:10px}
+.sec-h .step{font-family:var(--font-num);font-size:15px;font-weight:700;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--muted)}
+.sec-h h2{font-size:19px;font-weight:700}
+.sec-h .dur{margin-left:auto;font-family:var(--font-num);font-size:17px;color:var(--muted)}
+.sec-sub{font-size:14px;color:var(--muted);margin:0}
+
+/* checklist (warm-up) */
+.check{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:start;background:var(--surface);border-radius:var(--r-card);padding:12px 14px}
+.box{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:var(--bg)}
+.box[aria-pressed="true"]{background:var(--plate-ok);border-color:var(--plate-ok)}
+.box[aria-pressed="true"]::after{content:"✓"}
+.check p{margin:2px 0 0;font-size:15px}
+.moves{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mv{font-size:13px;padding:6px 10px;border-radius:999px;background:var(--surface2);text-decoration:none;display:inline-flex;gap:5px;align-items:center}
+.mv svg{width:12px;height:12px;fill:currentColor;opacity:.7}
+
+/* exercise card */
+.ex{background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+.ex.done{box-shadow:inset 3px 0 0 var(--plate-ok)}
+.ex-head{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:14px}
+.ex-no{font-family:var(--font-num);font-size:24px;font-weight:700;color:var(--muted);text-align:center}
+.ex-title{min-width:0}
+.ex-title b{display:block;font-size:18px;font-weight:700;line-height:1.25}
+.ex-title small{display:block;font-size:13px;color:var(--muted);line-height:1.3}
+.ex-right{display:grid;justify-items:end;gap:5px}
+.ex-target{font-family:var(--font-num);font-size:21px;font-weight:600;line-height:1}
+.dots{display:flex;gap:4px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--surface2);border:1px solid var(--line)}
+.dots i.on{background:var(--plate-ok);border-color:var(--plate-ok)}
+.up{margin:0 14px 12px;padding:8px 12px;border-radius:var(--r-ctl);background:color-mix(in srgb,var(--plate-ok) 18%,var(--surface));color:var(--fg);font-size:14px;display:flex;gap:8px;align-items:center}
+.up::before{content:"▲";color:var(--plate-ok);font-size:11px}
+.ex-body{display:grid;gap:14px;padding:0 14px 16px;border-top:1px solid var(--line);padding-top:14px}
+.vars{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}
+.vars::-webkit-scrollbar{display:none}
+.vars .chip{flex:0 0 auto;font-size:13px}
+.vars .chip span{color:var(--muted);margin-right:4px}
+.tip{margin:0;font-size:15px}
+.tip-lbl{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
+.vids{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
+.vid{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:var(--r-ctl);background:var(--surface2);text-decoration:none;font-size:14px;font-weight:500}
+.vid svg{width:16px;height:16px;fill:currentColor}
+.vid.yt svg{fill:#ff4e45}
+.why{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:0}
+.why dt{color:var(--muted)}
+.why dd{margin:0}
+.log{display:grid;gap:10px;background:var(--bg);border-radius:var(--r-ctl);padding:12px}
+.wrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wrow .lbl{font-size:14px;color:var(--muted);min-width:44px}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);overflow:hidden}
+.step button{width:44px;height:44px;font-size:22px;color:var(--muted)}
+.step button:active{background:var(--surface2)}
+.step input{width:64px;height:44px;border:0;background:transparent;color:var(--fg);text-align:center;font-family:var(--font-num);font-size:24px;font-weight:600;-moz-appearance:textfield}
+.step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.unit{font-size:14px;color:var(--muted)}
+.last{font-size:13px;color:var(--muted);margin-left:auto}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.set{display:grid;gap:6px;justify-items:center;background:var(--surface);border-radius:var(--r-ctl);padding:8px 4px 6px}
+.set .sl{font-size:12px;color:var(--muted)}
+.set .sv{display:flex;align-items:center;gap:2px}
+.set .sv button{width:32px;height:36px;font-size:20px;color:var(--muted)}
+.set .sv b{font-family:var(--font-num);font-size:28px;font-weight:600;min-width:34px;text-align:center;line-height:1}
+.set .go{width:100%;min-height:42px;border-radius:8px;border:1.5px solid var(--line);font-size:14px;font-weight:500}
+.set .go[aria-pressed="true"]{background:var(--plate-ok);border-color:var(--plate-ok);color:#0d1f17}
+
+/* cardio */
+.cardio{background:var(--surface);border-radius:var(--r-card);padding:14px;display:grid;gap:12px}
+.cnums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cn{display:grid;gap:0}
+.cn b{font-family:var(--font-num);font-size:34px;font-weight:700;line-height:1;color:var(--plate-c)}
+.cn span{font-size:12px;color:var(--muted)}
+.cardio p{margin:0;font-size:14px;color:var(--muted)}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:46px;padding:0 16px;border-radius:var(--r-ctl);background:var(--surface2);font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:var(--fg);color:var(--bg)}
+.btn[aria-pressed="true"]{background:var(--plate-ok);color:#0d1f17}
+
+/* stretch */
+.str{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st{background:var(--surface);border-radius:var(--r-ctl);padding:10px 12px;display:grid;gap:6px}
+.st b{font-size:15px}
+.st .acts{display:flex;gap:6px}
+.st .acts a,.st .acts button{font-size:12px;padding:5px 9px;border-radius:999px;background:var(--surface2);text-decoration:none}
+
+/* rest day */
+.restcard{background:var(--surface);border-radius:var(--r-card);padding:16px;display:grid;gap:6px}
+.restcard p{margin:0}
+
+/* guide */
+.g-sec{display:grid;gap:10px;padding-top:26px}
+.g-sec h2{font-size:19px}
+.card{background:var(--surface);border-radius:var(--r-card);padding:14px}
+.card p{margin:0}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:13px}
+tr.cur td{background:color-mix(in srgb,var(--plate-c) 12%,transparent)}
+tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--plate-c)}
+.hist{display:grid;gap:0}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 64px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hrow b{font-size:15px;display:block}
+.hrow small{font-size:12px;color:var(--muted)}
+.hrow .hv{font-family:var(--font-num);font-size:22px;font-weight:600;text-align:right}
+.hrow .hv small{font-family:var(--font-body);font-size:11px}
+.spark{width:110px;height:34px;display:block}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.bw{display:grid;gap:12px}
+.bw-in{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.field{height:46px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 10px;font-size:16px;font-family:var(--font-body);min-width:0}
+.field.n{width:96px;font-family:var(--font-num);font-size:22px}
+.bw-chart{width:100%;height:120px;display:block}
+.bw-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.bw-pt{flex:0 0 auto;background:var(--bg);border-radius:var(--r-ctl);padding:6px 10px;display:grid;font-size:12px;color:var(--muted)}
+.bw-pt b{font-family:var(--font-num);font-size:20px;color:var(--fg)}
+.waist{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+.waist label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.waist .field{width:100%}
+.diff{font-family:var(--font-num);font-size:26px;font-weight:700;color:var(--plate-ok);padding-bottom:6px}
+ul.diet{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.set-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sync{font-size:13px;color:var(--muted)}
+.sync.ok::before{content:"●";color:var(--plate-ok);margin-right:6px}
+.sync.local::before{content:"●";color:var(--plate-c);margin-right:6px}
+
+/* timer */
+.timer{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface2);border-top:1px solid var(--line);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.timer-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.t-ring{width:54px;height:54px}
+.t-main{min-width:0}
+.t-time{font-family:var(--font-num);font-size:40px;font-weight:700;line-height:1}
+.t-lbl{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-btns{display:flex;gap:6px}
+.t-btns button{min-width:46px;height:46px;border-radius:var(--r-ctl);background:var(--surface);font-size:14px;font-weight:500}
+.timer.end{background:var(--plate-ok);color:#0d1f17}
+.timer.end .t-lbl{color:#0d1f17}
+.timer.end .t-btns button{background:rgba(0,0,0,.15)}
+.t-pref{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);grid-column:1/-1}
+.t-pref button{padding:3px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px}
+.t-pref button[aria-pressed="true"]{border-color:var(--fg);color:var(--fg)}
+.timer.end .t-pref{display:none}
+/* in-page video sheet (standalone build) */
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(5,6,9,.82);display:flex;align-items:flex-end;justify-content:center}
+.sheet-in{width:100%;max-width:640px;background:var(--surface);border-radius:18px 18px 0 0;display:grid;gap:12px;
+  padding:14px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet-top{display:flex;align-items:center;gap:10px}
+.sheet-top b{font-size:17px;flex:1;min-width:0}
+.sheet-top button{min-height:44px;padding:0 16px;border-radius:var(--r-ctl);background:var(--surface2);font-weight:500}
+.player{position:relative;width:100%;max-width:100%;aspect-ratio:16/9;background:#000;border-radius:var(--r-ctl);overflow:hidden}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.sheet-alt{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.sheet-alt a{color:var(--fg)}
+.backup{display:flex;gap:8px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="top"><div class="top-in">
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tab-today" role="tab" data-act="tab" data-v="today">今天</button>
+    <button class="tab" id="tab-guide" role="tab" data-act="tab" data-v="guide">指南与记录</button>
+    <span class="spacer"></span>
+    <button class="wake" id="wake" data-act="wake" aria-pressed="false">屏幕常亮</button>
+  </div>
+  <div class="weeks" id="weeks"></div>
+  <div class="days" id="days"></div>
+</div></div>
+
+<main class="wrap" id="main"></main>
+
+<div class="timer" id="timer" hidden>
+  <div class="timer-in">
+    <svg class="t-ring" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="23" fill="none" stroke="var(--line)" stroke-width="5"/><circle id="t-arc" cx="27" cy="27" r="23" fill="none" stroke="var(--plate-ok)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 27 27)" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>
+    <div class="t-main"><div class="t-time num" id="t-time">1:30</div><div class="t-lbl" id="t-lbl">组间休息</div></div>
+    <div class="t-btns"><button data-act="t-add" data-v="-15">−15</button><button data-act="t-add" data-v="15">+15</button><button data-act="t-stop">结束</button></div>
+    <div class="t-pref">完成一组后自动休息
+      <button data-act="rest-pref" data-v="60" id="rp60">60 秒</button>
+      <button data-act="rest-pref" data-v="90" id="rp90">90 秒</button>
+      <button data-act="rest-pref" data-v="0" id="rp0">不自动</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet-in">
+    <div class="sheet-top"><b id="sheet-title">教学视频</b><button data-act="sheet-close">关闭</button></div>
+    <div class="player" id="player"></div>
+    <div class="sheet-alt" id="sheet-alt"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- plan data (from 8周减脂训练计划) ---------- */
+const DEFAULT_START = "2026-11-30";
+const R = (min,max,unit) => ({sets:3,min,max,unit:unit||"次"});
+const SLOTS = {
+  A1:{why:["大腿前侧、臀部、核心","下肢是全身最大的肌群，单次消耗最高，保住腿部肌肉"],v:[
+    {n:"高脚杯深蹲",en:"Goblet Squat",t:R(10,12),tip:"膝盖跟脚尖同向，蹲到大腿接近水平"},
+    {n:"腿举",en:"Leg Press",t:R(10,12),tip:"脚放踏板中间与肩同宽，不锁死膝盖，下放时腰不离开靠垫"},
+    {n:"史密斯深蹲",en:"Smith Machine Squat",t:R(10,12),tip:"脚略站在杠铃前方，挺胸，蹲到大腿接近水平"}]},
+  A1b:{why:["大腿前侧、臀部、核心","下肢是全身最大的肌群，单次消耗最高，保住腿部肌肉"],v:[
+    {n:"杠铃深蹲",en:"Barbell Back Squat",t:R(10,12),tip:"从空杠起练。杠放斜方肌上，吸气收紧核心再下蹲，膝盖跟脚尖同向"},
+    {n:"高脚杯深蹲",en:"Goblet Squat",t:R(10,12),tip:"膝盖跟脚尖同向，蹲到大腿接近水平"},
+    {n:"史密斯深蹲",en:"Smith Machine Squat",t:R(10,12),tip:"脚略站在杠铃前方，挺胸，蹲到大腿接近水平"}]},
+  A2:{why:["胸、肩前侧、手臂后侧","保住上身推的肌肉，减脂后胸肩线条更明显"],v:[
+    {n:"哑铃卧推",en:"Dumbbell Bench Press",t:R(10,12),tip:"肩胛后收下沉，下放到胸侧"},
+    {n:"器械推胸",en:"Machine Chest Press",t:R(10,12),tip:"把手调到胸中部高度，肩胛贴住靠背，推出时不耸肩"},
+    {n:"俯卧撑",en:"Push-up",t:R(10,12),tip:"身体一条直线，手比肩略宽，胸口接近地面；做不了就跪姿",bw:1}]},
+  A3:{why:["背阔肌、手臂前侧","练宽背，腰线显得更窄；平衡推类动作，改善圆肩"],v:[
+    {n:"高位下拉",en:"Lat Pulldown",t:R(10,12),tip:"拉到锁骨上方，不要后仰借力"},
+    {n:"辅助引体向上",en:"Assisted Pull-up",t:R(10,12),tip:"配重越大越轻松；先沉肩再拉，下巴过杆，慢慢放下"},
+    {n:"弹力带下拉",en:"Band Lat Pulldown",t:R(10,12),tip:"弹力带挂高处，手肘往腰两侧拉，挤压背部",bw:1}]},
+  A4:{why:["大腿后侧、臀部、下背","身体后侧大肌群，消耗高；改善久坐造成的臀腿无力"],v:[
+    {n:"哑铃罗马尼亚硬拉",en:"Dumbbell Romanian Deadlift",t:R(10,12),tip:"背部挺直，臀部后推，大腿后侧有拉伸感"},
+    {n:"龙门架绳索拉起",en:"Cable Pull-through",t:R(10,12),tip:"背对龙门架，绳从两腿间穿过；臀部后推，再用臀发力站直"},
+    {n:"山羊挺身/背伸",en:"Back Extension",t:R(10,12),tip:"髋部压在垫子边缘，背部保持平直，起到身体一条直线即可，不过度后仰",bw:1}]},
+  A4b:{why:["大腿后侧、臀部、下背","身体后侧大肌群，消耗高；改善久坐造成的臀腿无力"],v:[
+    {n:"杠铃罗马尼亚硬拉",en:"Barbell Romanian Deadlift",t:R(10,12),tip:"从空杠起练。杠贴着大腿往下滑，背部挺直，臀部后推，到膝盖下方即可"},
+    {n:"哑铃罗马尼亚硬拉",en:"Dumbbell Romanian Deadlift",t:R(10,12),tip:"背部挺直，臀部后推，大腿后侧有拉伸感"},
+    {n:"龙门架绳索拉起",en:"Cable Pull-through",t:R(10,12),tip:"背对龙门架，绳从两腿间穿过；臀部后推，再用臀发力站直"}]},
+  A5:{why:["核心","稳定躯干，让其他动作更安全、能用更大重量"],v:[
+    {n:"平板支撑",en:"Plank",t:R(30,45,"秒"),tip:"身体一条直线，不塌腰",bw:1},
+    {n:"死虫",en:"Dead Bug",t:R(10,12),tip:"腰背贴地，对侧手脚同时慢慢伸直再收回，每侧算 1 次",bw:1},
+    {n:"跪姿平板支撑",en:"Kneeling Plank",t:R(30,45,"秒"),tip:"膝盖着地，从头到膝一条直线，不塌腰",bw:1}]},
+  B1:{why:["大腿前侧、臀部","有靠背支撑，新手也能安全用较大重量刺激下肢"],v:[
+    {n:"腿举",en:"Leg Press",t:R(10,12),tip:"不锁死膝盖，下放时腰不离开靠垫"},
+    {n:"哑铃箭步蹲",en:"Dumbbell Lunge",t:R(10,12),tip:"上身直立，前后膝都约 90 度，前脚跟发力站起；每侧算 1 次"},
+    {n:"保加利亚分腿蹲",en:"Bulgarian Split Squat",t:R(10,12),tip:"后脚放凳上，重心在前腿，垂直下蹲；每侧做满再换"}]},
+  B2:{why:["肩部","肩部饱满让上身比例更好，视觉上腰更细"],v:[
+    {n:"坐姿哑铃推肩",en:"Seated Dumbbell Shoulder Press",t:R(10,12),tip:"核心收紧，不弓腰"},
+    {n:"器械推肩",en:"Machine Shoulder Press",t:R(10,12),tip:"座椅调到把手与肩同高，背贴靠垫，推起不耸肩"},
+    {n:"站姿哑铃推举",en:"Standing Dumbbell Press",t:R(10,12),tip:"臀和腹部夹紧，身体不后仰，哑铃推到头顶正上方"}]},
+  B3:{why:["中背、后肩","改善驼背圆肩，保住背部肌肉"],v:[
+    {n:"坐姿划船",en:"Seated Cable Row",t:R(10,12),tip:"拉向腹部，挤压肩胛"},
+    {n:"单臂哑铃划船",en:"One-Arm Dumbbell Row",t:R(10,12),tip:"一手一膝撑凳，背部平直，手肘往后口袋方向拉；每侧做满"},
+    {n:"龙门架划船",en:"Standing Cable Row",t:R(10,12),tip:"微屈膝站稳，拉到腹部，肩胛往中间夹，不要身体后仰"}]},
+  B4:{why:["臀部","臀部是最大的单块肌肉之一，变强后深蹲、硬拉也更有力"],v:[
+    {n:"臀桥/臀推",en:"Hip Thrust",t:R(12,12),tip:"顶端停 1 秒，用臀发力不用腰"},
+    {n:"哑铃臀桥",en:"Dumbbell Glute Bridge",t:R(12,12),tip:"躺地上，哑铃放髋部，脚跟发力把臀抬到最高，停 1 秒"},
+    {n:"单腿臀桥",en:"Single-Leg Glute Bridge",t:R(12,12),tip:"一条腿伸直，另一侧脚跟发力抬臀，骨盆保持水平；每侧算 1 次",bw:1}]},
+  B5:{why:["握力、核心、上背","全身同时用力，心率上升快，像一段短有氧"],v:[
+    {n:"农夫行走",en:"Farmer's Walk",t:R(30,40,"米"),tip:"挺胸收腹，步幅小而稳"},
+    {n:"悬垂举腿",en:"Hanging Leg Raise",t:R(10,12),tip:"挂在单杠上，不晃身体，屈膝把腿举到髋部高度再慢放",bw:1},
+    {n:"卷腹",en:"Crunch",t:R(12,15),tip:"下背贴地，用腹部把肩膀卷离地面，不要手抱头硬拉脖子",bw:1}]}
+};
+const DAY_A = w => [w>=5?"A1b":"A1","A2","A3",w>=5?"A4b":"A4","A5"];
+const DAY_B = () => ["B1","B2","B3","B4","B5"];
+const PHASES = [
+  {w:[1,2],s:"学动作，重量偏保守，宁轻勿变形",c:"坡度 8%，20 分钟",inc:"8",min:20},
+  {w:[3,4],s:"按加重规则推进",c:"坡度 9-10%，20 分钟",inc:"9-10",min:20},
+  {w:[5,6],s:"训练 A 第 1 个动作换成杠铃深蹲，第 4 个动作换成杠铃罗马尼亚硬拉（都从空杠起练，仍是 5 个动作）",c:"坡度 10-12%，20 分钟",inc:"10-12",min:20},
+  {w:[7,8],s:"继续加重；第 8 周末评估",c:"坡度 10-12%，可延长到 25 分钟",inc:"10-12",min:20,max:25}
+];
+const phaseOf = w => PHASES[Math.min(3,Math.max(0,Math.floor((w-1)/2)))];
+const WARM = [
+  {t:"跑步机坡度 5%、速度 4-4.5 km/h，走 5 分钟，身体微微发热即可。"},
+  {t:"动态拉伸约 3 分钟，每项 10 次。",moves:["开合跳","原地高抬腿","徒手深蹲","弓步转体","手臂画圈","猫牛式"]},
+  {t:"第一个力量动作用很轻的重量做 1-2 组 × 10 次，熟悉动作轨迹（不计入正式组）。"}
+];
+const STRETCH = [["大腿前侧","股四头肌拉伸"],["大腿后侧","腘绳肌拉伸"],["臀部","4字拉伸 臀部"],["小腿","小腿拉伸"],["胸","胸部拉伸 门框"],["背阔","背阔肌拉伸"]];
+const DIET = ["每餐都有一份蛋白质：鸡蛋、鸡胸、鱼、瘦肉、豆腐、牛奶或酸奶。","每餐一半是蔬菜，主食保留但份量适中，优先糙米、燕麦、全麦面包。","饮料换成白水、无糖茶或黑咖啡；奶茶、汽水、果汁少喝。","零食、油炸、宵夜减少，外卖选少油少酱的做法。","训练后 1-2 小时内正常吃一餐，含蛋白质和主食。","每晚尽量睡够 7 小时，睡眠不足会让食欲变大、恢复变慢。"];
+/* one hand-picked YouTube tutorial per move (checked 2026-11-30); "en" marks an English-only video */
+const VID = {
+  "高脚杯深蹲":"v6-3i1zR2-o","腿举":"Mrcx7fha1ww","史密斯深蹲":"Ssi4AlTUOcw","杠铃深蹲":"udEvWcNny7g",
+  "哑铃卧推":"dBDWXWS3x2E","器械推胸":"zf64TDh3-14","俯卧撑":"l_g5UFjqo3E",
+  "高位下拉":"MLHU3Icw8mU","辅助引体向上":"2L_BErVeAe0","弹力带下拉":"OhquQspVpIs",
+  "哑铃罗马尼亚硬拉":"5u_hQA-r4yk","杠铃罗马尼亚硬拉":"DL5LcplZB4c","龙门架绳索拉起":"VRDxdi2d-2c","山羊挺身/背伸":"h7c4wuYzcPc",
+  "平板支撑":"P86t7zCZQpI","死虫":"Afa89jCoKuw","跪姿平板支撑":"kFEH4VcK_hw",
+  "哑铃箭步蹲":"xkVJwcwE_no","保加利亚分腿蹲":"9rZ-_8BLE0A",
+  "坐姿哑铃推肩":"aDAtXz_hAmM","器械推肩":"mX2phX0ksXQ","站姿哑铃推举":"kiK7V9Wedec",
+  "坐姿划船":"n0Q4lPhMxyI","单臂哑铃划船":"VJiVVkb5ppo","龙门架划船":"taX-kdxTDHY",
+  "臀桥/臀推":"EkvccRWyqo0","哑铃臀桥":"Dyu61BOqNGo","单腿臀桥":"19Zd4qj2U78",
+  "农夫行走":"YiTmlTBtF6E","悬垂举腿":"G0hPt2eYXIM","卷腹":"IaVOSf3y7gA",
+  "开合跳":"45V6yEOnr4A","原地高抬腿":"XHWF5lL-FCw","徒手深蹲":"bgVKhxKpqc4","弓步转体":"LXhbnSIvYLQ","手臂画圈":"-g91PZvVad0","猫牛式":"xosugVQ9uL4",
+  "大腿前侧":"xq3ge79FZPQ","大腿后侧":"HN3DpT6eRvo","臀部":"v1d-HF_5iG0","小腿":"Mvs3PAtEc3g","胸":"CSq71Q1KFqw","背阔":"yH7YHn5r33g"
+};
+const VID_EN = new Set(["龙门架绳索拉起","手臂画圈"]);
+const watch = n => VID[n] ? "https://www.youtube.com/watch?v="+VID[n] : null;
+/* STANDALONE is switched on by build-standalone.py: videos then play inside the page */
+const STANDALONE = true;
+const vbtn = (name,cls,inner,fallback) => STANDALONE&&VID[name]
+  ? `<button class="${cls}" data-act="sheet" data-v="${name}">${inner}</button>`
+  : `<a class="${cls}" href="${watch(name)||fallback}" target="_blank" rel="noopener">${inner}</a>`;
+const WD = ["日","一","二","三","四","五","六"];
+const TYPE_NAME = {A:"训练 A",B:"训练 B",C:"爬坡日",R:"休息日"};
+
+/* ---------- dates ---------- */
+const pad = n => String(n).padStart(2,"0");
+const iso = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const addDays = (s,n) => { const d=parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const diff = (a,b) => Math.round((Date.UTC(...ymd(b))-Date.UTC(...ymd(a)))/864e5);
+const ymd = s => { const [y,m,d]=s.split("-").map(Number); return [y,m-1,d]; };
+const md = s => { const d=parse(s); return (d.getMonth()+1)+"/"+d.getDate(); };
+const wdName = s => "周"+WD[parse(s).getDay()];
+const TODAY = iso(new Date());
+
+/* ---------- state ---------- */
+const LS_KEY = "fatloss8w.v1";
+let S = blank();
+function blank(){ return {v:1,start:DEFAULT_START,rest:90,days:{},body:[],waist:{},override:{}}; }
+function normalize(o){ const b=blank(); if(!o||typeof o!=="object") return b;
+  return {v:1,start:/^\d{4}-\d{2}-\d{2}$/.test(o.start)?o.start:b.start,rest:[0,60,90].includes(o.rest)?o.rest:90,
+    days:o.days&&typeof o.days==="object"?o.days:{},body:Array.isArray(o.body)?o.body:[],waist:o.waist&&typeof o.waist==="object"?o.waist:{},
+    override:o.override&&typeof o.override==="object"?o.override:{}}; }
+try{ const raw=localStorage.getItem(LS_KEY); if(raw) S=normalize(JSON.parse(raw)); }catch(e){}
+
+const UI = {view:"today",date:null,open:new Set(),sync:"local"};
+
+/* ---------- schedule ---------- */
+function weekOf(date){ return Math.floor(diff(S.start,date)/7)+1; }
+function baseType(date){
+  const off=diff(S.start,date); if(off<0) return "pre";
+  const w=Math.floor(off/7)+1, d=off%7; if(w>8) return "post";
+  const i=[0,2,4].indexOf(d);
+  if(i>=0) return (w%2? ["A","B","A"] : ["B","A","B"])[i];
+  return d===5?"C":"R";
+}
+function typeOf(date){ const o=S.override[date]; if(o) return o; const b=baseType(date); return (b==="pre"||b==="post")?"R":b; }
+function slotsOf(type,w){ return type==="A"?DAY_A(w):type==="B"?DAY_B():[]; }
+function defaultDate(){ if(diff(S.start,TODAY)<0) return S.start; return TODAY; }
+
+/* ---------- day log helpers ---------- */
+function dayLog(date,create){ let d=S.days[date]; if(!d&&create){ d=S.days[date]={ex:{},warm:[],cardio:false,stretch:false}; } return d; }
+function slotLog(date,slot,create){ const d=dayLog(date,create); if(!d) return null; let s=d.ex[slot]; if(!s&&create){ s=d.ex[slot]={cur:0,by:{}}; } return s; }
+function curVar(date,slot){ const s=slotLog(date,slot,false); const i=s&&Number.isInteger(s.cur)?s.cur:0; return Math.min(i,SLOTS[slot].v.length-1); }
+function lastEntry(name,before){
+  const dates=Object.keys(S.days).filter(d=>d<before).sort().reverse();
+  for(const d of dates){ const ex=S.days[d].ex||{}; for(const k in ex){ const e=ex[k].by&&ex[k].by[name]; if(e&&e.done&&e.done.some(Boolean)) return {date:d,...e}; } }
+  return null;
+}
+function entryFor(date,slot,vi,create){
+  const v=SLOTS[slot].v[vi]; const s=slotLog(date,slot,create); if(!s) return null;
+  let e=s.by[v.n];
+  if(!e&&create){ const last=lastEntry(v.n,date);
+    e=s.by[v.n]={w:last&&last.w!=null?last.w:null,reps:last&&Array.isArray(last.reps)?last.reps.slice(0,3):[v.t.min,v.t.min,v.t.min],done:[false,false,false]}; }
+  return e;
+}
+function previewEntry(date,slot,vi){
+  const e=entryFor(date,slot,vi,false); if(e) return e;
+  const v=SLOTS[slot].v[vi]; const last=lastEntry(v.n,date);
+  return {w:last&&last.w!=null?last.w:null,reps:last&&Array.isArray(last.reps)?last.reps.slice(0,3):[v.t.min,v.t.min,v.t.min],done:[false,false,false]};
+}
+function needsUp(name,t,before){
+  if(t.unit!=="次") return null; const l=lastEntry(name,before); if(!l) return null;
+  if(l.done.length===3&&l.done.every(Boolean)&&l.reps.every(r=>r>=t.max)) return l; return null;
+}
+function dayProgress(date){
+  const t=typeOf(date), w=weekOf(date), sl=slotsOf(t,w); if(!sl.length) return null;
+  let done=0; for(const s of sl){ const e=entryFor(date,s,curVar(date,s),false); if(e) done+=e.done.filter(Boolean).length; }
+  return {done,total:sl.length*3};
+}
+
+/* ---------- persistence ---------- */
+let db=null, ref=null, wTimer=null, writing=false, queued=false, dirty=false;
+function save(){
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){}
+  if(ref){ dirty=true; clearTimeout(wTimer); wTimer=setTimeout(flush,700); }
+}
+async function flush(){
+  if(!ref) return; if(writing){ queued=true; return; }
+  writing=true; dirty=false;
+  try{ await ref.set(JSON.parse(JSON.stringify(S))); setSync("ok"); }
+  catch(e){ if(e&&e.code==="unavailable"){ setTimeout(flush,1500+Math.random()*1000); } else setSync("local"); }
+  writing=false; if(queued){ queued=false; flush(); }
+}
+function setSync(s){ UI.sync=s; const el=document.getElementById("sync"); if(el) renderSync(el); }
+function renderSync(el){ el.className="sync "+(UI.sync==="ok"?"ok":"local"); el.textContent=UI.sync==="ok"?"已同步到你的 Claude 账号，手机和电脑都能看到":"目前只保存在这台设备的浏览器里"; }
+function openSheet(name){
+  const id=VID[name]; if(!id) return;
+  document.getElementById("sheet-title").textContent=name+(VID_EN.has(name)?"（英文）":"");
+  const f=document.createElement("iframe");
+  f.src="https://www.youtube-nocookie.com/embed/"+id+"?playsinline=1&rel=0&autoplay=1";
+  f.title=name+" 教学视频"; f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+  f.allowFullscreen=true; f.referrerPolicy="strict-origin-when-cross-origin";
+  const p=document.getElementById("player"); p.replaceChildren(f);
+  const alt=document.getElementById("sheet-alt"); alt.replaceChildren();
+  const mk=(t,h)=>{ const a=document.createElement("a"); a.textContent=t; a.href=h; a.target="_blank"; a.rel="noopener"; return a; };
+  alt.append("播不了？",mk("在 YouTube 打开",watch(name)),"　",mk("B站搜索",bili(name+" 教学")));
+  document.getElementById("sheet").hidden=false;
+}
+function closeSheet(){ document.getElementById("player").replaceChildren(); document.getElementById("sheet").hidden=true; }
+(async function connect(){
+  try{
+    if(!window.claude||!window.claude.use) return;
+    const user=await window.claude.use("user"); const uid=user?await user.id():null;
+    db=await window.claude.use("db"); if(!db||!uid) return;
+    ref=db.doc("data/users/"+uid+"/state");
+    let first=true;
+    ref.onSnapshot(snap=>{
+      if(snap.metadata&&snap.metadata.fromCache&&!first) return;
+      if(!snap.exists){ if(first){ first=false; if(Object.keys(S.days).length||S.body.length){ dirty=true; flush(); } else setSync("ok"); } return; }
+      first=false; if(!snap.metadata.fromCache) setSync("ok");
+      if(dirty||writing) return;
+      const remote=normalize(snap.data()); if(JSON.stringify(remote)===JSON.stringify(S)) return;
+      S=remote; try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){}
+      render();
+    },()=>setSync("local"));
+  }catch(e){ setSync("local"); }
+})();
+
+/* ---------- small renderers ---------- */
+const ico = {
+  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+  yt:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15V9l5.8 3z"/></svg>'
+};
+const yt = q => "https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+const bili = q => "https://search.bilibili.com/all?keyword="+encodeURIComponent(q);
+function plateSVG(type){
+  const c={A:"var(--plate-a)",B:"var(--plate-b)",C:"var(--plate-c)",R:"var(--plate-rest)"}[type];
+  const lbl={A:"A",B:"B",C:"坡",R:"休"}[type];
+  return `<svg class="plate" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="48" fill="${c}"/>
+    <circle cx="50" cy="50" r="40" fill="none" stroke="var(--bg)" stroke-opacity=".28" stroke-width="2"/>
+    <circle cx="50" cy="50" r="22" fill="none" stroke="var(--bg)" stroke-opacity=".28" stroke-width="2"/>
+    <circle cx="50" cy="50" r="10" fill="var(--bg)"/>
+    <text x="50" y="${type==="A"||type==="B"?33:32}" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="${type==="A"||type==="B"?15:12}" fill="var(--bg)" fill-opacity=".75">${lbl}</text>
+  </svg>`;
+}
+function spark(vals,w,h){
+  if(vals.length<2) return `<svg class="spark" viewBox="0 0 ${w} ${h}"></svg>`;
+  const mn=Math.min(...vals), mx=Math.max(...vals), rg=mx-mn||1, p=4;
+  const pts=vals.map((v,i)=>[p+i*(w-2*p)/(vals.length-1), h-p-(v-mn)/rg*(h-2*p)]);
+  const d=pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join(" ");
+  const L=pts[pts.length-1];
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <path d="${d} L${L[0].toFixed(1)} ${h} L${p} ${h} Z" fill="var(--plate-ok)" fill-opacity=".12"/>
+    <path d="${d}" fill="none" stroke="var(--plate-ok)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="3" fill="var(--plate-ok)"/></svg>`;
+}
+const fmtT = t => t.min===t.max? `${t.sets}×${t.min}` : `${t.sets}×${t.min}-${t.max}`;
+const unitSuffix = u => u==="次"?"":u;
+
+/* ---------- top bar ---------- */
+function renderTop(){
+  const curW=Math.min(8,Math.max(1,weekOf(UI.date)));
+  const realW=weekOf(TODAY);
+  let h=""; for(let w=1;w<=8;w++){ h+=`<button class="wk${w===realW?" now":""}" data-act="week" data-v="${w}" aria-current="${w===curW&&UI.view==="today"}" aria-label="第 ${w} 周">W${w}</button>`; }
+  const weeks=document.getElementById("weeks"); weeks.innerHTML=h; weeks.hidden=UI.view!=="today";
+  const ws=addDays(S.start,(curW-1)*7); let dh="";
+  for(let i=0;i<7;i++){ const d=addDays(ws,i), t=typeOf(d), p=dayProgress(d), dl=S.days[d];
+    let cls="pip "+t; let lbl=t==="A"||t==="B"?"":"";
+    if(p&&p.done>=p.total) cls+=" full"; else if(p&&p.done>0) cls+=" part";
+    if(t==="C"&&dl&&dl.cardio) cls+=" full";
+    dh+=`<button class="day${d===TODAY?" today":""}" data-act="day" data-v="${d}" aria-current="${d===UI.date&&UI.view==="today"}" aria-label="${md(d)} ${TYPE_NAME[t]}">
+      <span class="dn">${WD[parse(d).getDay()]}</span><span class="dd">${parse(d).getDate()}</span><span class="${cls}">${lbl}</span></button>`; }
+  const days=document.getElementById("days"); days.innerHTML=dh; days.hidden=UI.view!=="today";
+  document.getElementById("tab-today").setAttribute("aria-selected",UI.view==="today");
+  document.getElementById("tab-guide").setAttribute("aria-selected",UI.view==="guide");
+}
+
+/* ---------- today view ---------- */
+function renderToday(){
+  const date=UI.date, t=typeOf(date), w=weekOf(date), ph=phaseOf(Math.min(8,Math.max(1,w)));
+  document.body.className="t-"+t;
+  const base=baseType(date);
+  let h="";
+  if(diff(S.start,TODAY)<0 && date===S.start){
+    h+=`<div class="note" style="margin-top:16px"><b>${md(S.start)}（${wdName(S.start)}）开始第 1 周。</b>下面是第一天要练的内容，可以先熟悉动作、看看视频。</div>`;
+  }
+  if(base==="post") h+=`<div class="note" style="margin-top:16px"><b>8 周计划已结束。</b>到「指南与记录」量腰围、看体重和各动作的进步；要再来一轮，在设置里改开始日期。</div>`;
+  const rel = date===TODAY?"今天":diff(TODAY,date)===1?"明天":diff(TODAY,date)===-1?"昨天":"";
+  const sub = t==="A"||t==="B" ? "力量 5 个动作 × 3 组，加爬坡，约 75 分钟" : t==="C" ? `可选：爬坡快走 30-40 分钟，没空就跳过` : "让肌肉恢复。可以散步，正常吃饭，睡够 7 小时";
+  const p=dayProgress(date);
+  h+=`<section class="hero">
+    <div class="hero-meta">${base==="pre"||base==="post"?"":"第 "+w+" 周　"}${wdName(date)} ${md(date)}${rel?"　"+rel:""}</div>
+    <div class="hero-row">${plateSVG(t)}<h1>${TYPE_NAME[t]}<small>${sub}</small></h1></div>
+    ${p?`<div class="prog" aria-hidden="true"><i style="width:${(p.done/p.total*100).toFixed(0)}%"></i></div><div class="prog-txt"><span>已完成 <b class="num">${p.done}</b> / ${p.total} 组</span><span>${p.done>=p.total?"力量部分完成":""}</span></div>`:""}
+    <div class="swap">今天改练
+      ${["A","B","C","R"].map(x=>`<button class="chip" data-act="override" data-v="${x}" aria-pressed="${t===x}">${x==="C"?"爬坡":x==="R"?"休息":x}</button>`).join("")}
+      ${S.override[date]?`<button class="chip" data-act="override" data-v="">恢复原安排</button>`:""}
+    </div>
+  </section>`;
+
+  if(t==="A"||t==="B"){
+    const dl=dayLog(date,false)||{warm:[]};
+    h+=`<section class="sec"><div class="sec-h"><span class="step">1</span><h2>热身</h2><span class="dur">10 分钟</span></div>`;
+    WARM.forEach((x,i)=>{ const on=!!(dl.warm&&dl.warm[i]);
+      h+=`<div class="check"><button class="box" data-act="warm" data-v="${i}" aria-pressed="${on}" aria-label="完成第 ${i+1} 项"></button><div><p>${x.t}</p>${x.moves?`<div class="moves">${x.moves.map(m=>vbtn(m,"mv",ico.play+m,yt(m+" 动作教学"))).join("")}</div>`:""}</div></div>`; });
+    h+=`</section>`;
+    h+=`<section class="sec"><div class="sec-h"><span class="step">2</span><h2>力量</h2><span class="dur">40 分钟</span></div>
+      <p class="sec-sub">每个动作 3 组 × 10-12 次，组间休息 60-90 秒；最后 1-2 次吃力但动作不变形。器材被占就点开换成替代动作。</p>`;
+    slotsOf(t,w).forEach((s,i)=>{ h+=cardHTML(date,s,i+1); });
+    h+=`</section>`;
+    h+=cardioHTML(date,ph,3,false);
+    h+=stretchHTML(date,4);
+  } else if(t==="C"){
+    h+=cardioHTML(date,ph,1,true);
+    h+=stretchHTML(date,2);
+  } else {
+    let nx=null; for(let i=1;i<=7;i++){ const d=addDays(date,i); const tt=typeOf(d); if(tt==="A"||tt==="B"){ nx=[d,tt]; break; } }
+    h+=`<section class="sec"><div class="restcard"><p><b>今天不练。</b></p>${nx?`<p class="sec-sub">下次训练：${wdName(nx[0])} ${md(nx[0])}，${TYPE_NAME[nx[1]]}</p>`:""}<p class="sec-sub">每周同一天早上空腹称体重，记在「指南与记录」里。</p></div></section>`;
+  }
+  return h;
+}
+function cardHTML(date,slot,no){
+  const S0=SLOTS[slot], vi=curVar(date,slot), v=S0.v[vi], e=previewEntry(date,slot,vi);
+  const open=UI.open.has(slot), done=e.done.filter(Boolean).length;
+  const up=needsUp(v.n,v.t,date);
+  const last=lastEntry(v.n,date);
+  const unit=v.t.unit;
+  let h=`<article class="ex${done===3?" done":""}" id="card-${slot}">
+    <button class="ex-head" data-act="toggle" data-v="${slot}" aria-expanded="${open}">
+      <span class="ex-no">${no}</span>
+      <span class="ex-title"><b>${v.n}</b><small>${v.en}${vi>0?"　替代动作":""}</small></span>
+      <span class="ex-right"><span class="ex-target">${fmtT(v.t)}${unit!=="次"?`<small style="font-size:14px"> ${unit}</small>`:""}</span>
+      <span class="dots">${[0,1,2].map(i=>`<i class="${e.done[i]?"on":""}"></i>`).join("")}</span></span>
+    </button>`;
+  if(up) h+=`<div class="up">该加重了：上次 ${up.w!=null?up.w+" kg ":""}3 组都做满 ${v.t.max} 次。哑铃 +1-2 kg，器械 +1 格，次数回到 10。</div>`;
+  if(open){
+    h+=`<div class="ex-body">
+      <div class="vars">${S0.v.map((x,i)=>`<button class="chip" data-act="var" data-slot="${slot}" data-v="${i}" aria-pressed="${i===vi}"><span>${i===0?"主":"替代 "+i}</span>${x.n}</button>`).join("")}</div>
+      <p class="tip"><span class="tip-lbl">要点</span>${v.tip}</p>
+      <div class="vids">
+        ${vbtn(v.n,"vid yt",ico.yt+(watch(v.n)?(STANDALONE?"播放视频":"看教学视频")+(VID_EN.has(v.n)?"（英文）":""):"中文教学"),yt(v.n+" 动作教学"))}
+        <a class="vid" href="${bili(v.n+" 教学")}" target="_blank" rel="noopener">${ico.play}B站</a>
+        <a class="vid" href="${yt(v.n+" 动作教学")}" target="_blank" rel="noopener">${ico.play}更多视频</a>
+      </div>
+      <dl class="why"><dt>练哪里</dt><dd>${S0.why[0]}</dd><dt>作用</dt><dd>${S0.why[1]}</dd></dl>
+      <div class="log">`;
+    if(!v.bw){
+      h+=`<div class="wrow"><span class="lbl">重量</span>
+        <span class="step"><button data-act="w" data-slot="${slot}" data-v="-1" aria-label="减 1 kg">−</button><input id="w-${slot}" type="number" inputmode="decimal" step="0.5" min="0" value="${e.w!=null?e.w:""}" placeholder="–" data-act="win" data-slot="${slot}" aria-label="重量 kg"><button data-act="w" data-slot="${slot}" data-v="1" aria-label="加 1 kg">+</button></span>
+        <span class="unit">kg${slot==="B5"&&vi===0?" / 每只手":""}</span>
+        ${last?`<span class="last">上次 ${last.w!=null?last.w+" kg":"–"}（${md(last.date)}）</span>`:`<span class="last">第一次练，先轻一点</span>`}</div>`;
+    } else if(last){
+      h+=`<div class="wrow"><span class="last" style="margin-left:0">上次 ${last.reps.join(" / ")} ${unit}（${md(last.date)}）</span></div>`;
+    }
+    const stepV = unit==="次"?1:5;
+    h+=`<div class="sets">${[0,1,2].map(i=>`<div class="set"><span class="sl">第 ${i+1} 组${unitSuffix(unit)?"（"+unit+"）":""}</span>
+        <span class="sv"><button data-act="rep" data-slot="${slot}" data-i="${i}" data-v="-${stepV}" aria-label="减少">−</button><b>${e.reps[i]}</b><button data-act="rep" data-slot="${slot}" data-i="${i}" data-v="${stepV}" aria-label="增加">+</button></span>
+        <button class="go" data-act="set" data-slot="${slot}" data-i="${i}" aria-pressed="${!!e.done[i]}">${e.done[i]?"已完成":"完成"}</button></div>`).join("")}</div>
+      </div></div>`;
+  }
+  return h+`</article>`;
+}
+function cardioHTML(date,ph,stepNo,long){
+  const dl=dayLog(date,false)||{}; const on=!!dl.cardio;
+  const mins= long? "30-40" : (ph.max?`${ph.min}-${ph.max}`:`${ph.min}`);
+  const tmin= long? 30 : ph.min;
+  return `<section class="sec"><div class="sec-h"><span class="step">${stepNo}</span><h2>爬坡快走</h2><span class="dur">${mins} 分钟</span></div>
+    <div class="cardio">
+      <div class="cnums"><div class="cn"><b class="num">${ph.inc}%</b><span>坡度</span></div><div class="cn"><b class="num">4.5-5</b><span>速度 km/h</span></div><div class="cn"><b class="num">${mins}</b><span>分钟</span></div></div>
+      <p>强度以“会喘但能说完整句子”为准。不扶扶手，扶着会大幅降低消耗。</p>
+      <div class="row2"><button class="btn pri" data-act="timer" data-v="${tmin*60}" data-l="爬坡快走 ${tmin} 分钟">开始 ${tmin} 分钟计时</button>
+      <button class="btn" data-act="cardio" aria-pressed="${on}">${on?"已完成爬坡":"标记完成"}</button></div>
+    </div></section>`;
+}
+function stretchHTML(date,stepNo){
+  const dl=dayLog(date,false)||{}; const on=!!dl.stretch;
+  return `<section class="sec"><div class="sec-h"><span class="step">${stepNo}</span><h2>拉伸放松</h2><span class="dur">5 分钟</span></div>
+    <p class="sec-sub">每个部位 30 秒，左右各做一次。</p>
+    <div class="str">${STRETCH.map(([n,q])=>`<div class="st"><b>${n}</b><div class="acts"><button data-act="timer" data-v="30" data-l="拉伸 ${n}">30 秒</button>${vbtn(n,"","视频",yt(q+" 教学"))}</div></div>`).join("")}</div>
+    <div class="row2"><button class="btn" data-act="stretch" aria-pressed="${on}">${on?"已完成拉伸":"标记完成"}</button></div>
+  </section>`;
+}
+
+/* ---------- guide view ---------- */
+function renderGuide(){
+  document.body.className="t-C";
+  const realW=weekOf(TODAY);
+  let h=`<section class="g-sec"><h2>加重规则</h2><div class="card"><p>某个动作 3 组都做满 12 次，下次就加重量（哑铃 +1-2 kg，器械 +1 格），次数回到 10 次重新往上爬。动作变形就不加。达到条件时，「今天」里的动作卡会提示你。</p></div></section>`;
+  h+=`<section class="g-sec"><h2>8 周进度</h2><div class="card tbl-wrap"><table><thead><tr><th>阶段</th><th>力量</th><th>爬坡</th></tr></thead><tbody>
+    ${PHASES.map(p=>`<tr class="${realW>=p.w[0]&&realW<=p.w[1]?"cur":""}"><td style="white-space:nowrap">第 ${p.w[0]}-${p.w[1]} 周</td><td>${p.s}</td><td>${p.c}</td></tr>`).join("")}
+  </tbody></table></div></section>`;
+
+  // exercise history
+  const hist={}; Object.keys(S.days).sort().forEach(d=>{ const ex=S.days[d].ex||{}; for(const k in ex){ const by=ex[k].by||{}; for(const n in by){ const e=by[n]; if(!e.done||!e.done.some(Boolean)) continue; (hist[n]=hist[n]||[]).push({d,...e}); } } });
+  const names=Object.keys(hist);
+  h+=`<section class="g-sec"><h2>动作记录</h2><div class="card">`;
+  if(!names.length) h+=`<p class="empty">还没有记录。在「今天」里点开动作，填重量、点「完成」，这里就会按动作列出每次的重量和趋势。</p>`;
+  else { h+=`<div class="hist">`; names.forEach(n=>{ const arr=hist[n]; const hasW=arr.some(x=>x.w!=null);
+      const vals=arr.map(x=>hasW?(x.w||0):x.reps.reduce((a,b)=>a+b,0)); const L=arr[arr.length-1];
+      h+=`<div class="hrow"><div><b>${n}</b><small>${arr.length} 次　最近 ${md(L.d)}：${L.reps.join("/")}</small></div>${spark(vals,110,34)}<div class="hv">${hasW?(L.w!=null?L.w:"–")+"<small> kg</small>":vals[vals.length-1]+"<small> 总</small>"}</div></div>`; });
+    h+=`</div>`; }
+  h+=`</div></section>`;
+
+  // body weight
+  const bw=S.body.slice().sort((a,b)=>a.d<b.d?-1:1);
+  h+=`<section class="g-sec"><h2>体重</h2><div class="card bw">
+    <p class="sec-sub">每周同一天早上空腹称一次。体重每天会上下波动，看整体趋势就好。</p>
+    <div class="bw-in"><input class="field" type="date" id="bw-date" value="${TODAY}" aria-label="日期"><input class="field n" type="number" inputmode="decimal" step="0.1" id="bw-kg" placeholder="kg" aria-label="体重 kg"><button class="btn pri" data-act="bw-add">记录</button></div>`;
+  if(bw.length){
+    h+=bwChart(bw);
+    h+=`<div class="bw-list">${bw.slice().reverse().map(x=>`<div class="bw-pt"><span>${md(x.d)}${diff(S.start,x.d)>=0?"　W"+weekOf(x.d):""}</span><b>${x.kg}</b><button data-act="bw-del" data-v="${x.d}" style="font-size:11px;color:var(--muted);text-align:left">删除</button></div>`).join("")}</div>`;
+    if(bw.length>1){ const dlt=(bw[bw.length-1].kg-bw[0].kg); h+=`<p class="sec-sub">比第一次 ${dlt<=0?"减少":"增加"} <b class="num" style="font-size:18px;color:var(--fg)">${Math.abs(dlt).toFixed(1)}</b> kg</p>`; }
+  } else h+=`<p class="empty">还没有体重记录。填上今天的体重，点「记录」。</p>`;
+  h+=`</div></section>`;
+
+  // waist
+  const w1=S.waist.w1, w8=S.waist.w8;
+  h+=`<section class="g-sec"><h2>腰围</h2><div class="card"><div class="waist">
+    <label>第 1 周（cm）<input class="field n" type="number" inputmode="decimal" step="0.5" id="waist-w1" value="${w1!=null?w1:""}" data-act="waist" data-v="w1"></label>
+    <label>第 8 周（cm）<input class="field n" type="number" inputmode="decimal" step="0.5" id="waist-w8" value="${w8!=null?w8:""}" data-act="waist" data-v="w8"></label>
+    <div class="diff num">${w1!=null&&w8!=null?(w8-w1<=0?"−":"+")+Math.abs(w8-w1).toFixed(1):""}</div>
+  </div><p class="sec-sub" style="margin-top:8px">在肚脐高度、放松呼气时量。</p></div></section>`;
+
+  h+=`<section class="g-sec"><h2>饮食原则</h2><div class="card" style="display:grid;gap:10px"><p>减脂结果主要看饮食，训练负责保住肌肉。不需要算数字，先做到这几条：</p><ul class="diet">${DIET.map(x=>`<li>${x}</li>`).join("")}</ul><p class="sec-sub">不要极端节食；感到头晕、乏力或训练表现明显下降，就适当多吃一些。</p></div></section>`;
+
+  h+=`<section class="g-sec"><h2>设置</h2><div class="card" style="display:grid;gap:12px">
+    <div class="set-row"><label for="start-date" style="font-size:14px">第 1 周开始日期</label><input class="field" type="date" id="start-date" value="${S.start}" data-act="start"></div>
+    <p class="sec-sub">训练日按这个日期排：每周第 1、3、5 天力量，第 6 天可选爬坡。单数周 A-B-A，双数周 B-A-B。</p>
+    <p id="sync"></p>
+    ${STANDALONE?`<div class="backup"><button class="btn" data-act="export">导出备份</button><label class="btn" for="import-file">导入备份</label><input type="file" id="import-file" accept="application/json,.json" data-act="import" hidden></div><p class="sec-sub" id="backup-msg">记录只存在这台手机的浏览器里。清除浏览器数据或换手机前，先导出备份。</p>`:""}
+    </div></section>`;
+  return h;
+}
+function bwChart(bw){
+  const W=320,H=120,p=18; const vals=bw.map(x=>x.kg); const mn=Math.min(...vals)-0.5, mx=Math.max(...vals)+0.5, rg=mx-mn;
+  const t0=parse(bw[0].d).getTime(), t1=parse(bw[bw.length-1].d).getTime(), tr=(t1-t0)||1;
+  const pts=bw.map(x=>[bw.length===1?W/2:p+(parse(x.d).getTime()-t0)/tr*(W-2*p), H-p-(x.kg-mn)/rg*(H-2*p)]);
+  const d=pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join(" ");
+  const L=pts[pts.length-1];
+  let g=""; [mn+rg*0.25,mn+rg*0.75].forEach(v=>{ const y=H-p-(v-mn)/rg*(H-2*p); g+=`<line x1="${p}" x2="${W-4}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="2" y="${(y+4).toFixed(1)}" font-size="10" fill="var(--muted)" font-family="Barlow Condensed, sans-serif">${v.toFixed(1)}</text>`; });
+  return `<svg class="bw-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="体重趋势">${g}
+    ${bw.length>1?`<path d="${d}" fill="none" stroke="var(--plate-ok)" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`:""}
+    ${pts.map((q,i)=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${i===pts.length-1?4:2.5}" fill="${i===pts.length-1?"var(--plate-ok)":"var(--surface)"}" stroke="var(--plate-ok)" stroke-width="1.5"/>`).join("")}
+    <text x="${Math.min(L[0],W-30).toFixed(1)}" y="${Math.max(12,L[1]-8).toFixed(1)}" font-size="13" font-weight="700" fill="var(--fg)" font-family="Barlow Condensed, sans-serif">${bw[bw.length-1].kg}</text></svg>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(!UI.date) UI.date=defaultDate();
+  renderTop();
+  document.getElementById("main").innerHTML = UI.view==="today"?renderToday():renderGuide();
+  const s=document.getElementById("sync"); if(s) renderSync(s);
+  ["60","90","0"].forEach(v=>{ const b=document.getElementById("rp"+v); if(b) b.setAttribute("aria-pressed",String(S.rest)===v); });
+}
+function rerenderCard(slot){
+  const el=document.getElementById("card-"+slot); if(!el){ render(); return; }
+  const w=weekOf(UI.date), sl=slotsOf(typeOf(UI.date),w); const no=sl.indexOf(slot)+1;
+  const tmp=document.createElement("div"); tmp.innerHTML=cardHTML(UI.date,slot,no); el.replaceWith(tmp.firstElementChild);
+  renderTop(); const pr=document.querySelector(".prog i"), pt=document.querySelector(".prog-txt");
+  const p=dayProgress(UI.date); if(pr&&p){ pr.style.width=(p.done/p.total*100).toFixed(0)+"%"; pt.innerHTML=`<span>已完成 <b class="num">${p.done}</b> / ${p.total} 组</span><span>${p.done>=p.total?"力量部分完成":""}</span>`; }
+}
+
+/* ---------- timer ---------- */
+const T={end:0,total:0,id:null,label:""}; let actx=null;
+function startTimer(sec,label){ T.end=Date.now()+sec*1000; T.total=sec; T.label=label; const el=document.getElementById("timer"); el.hidden=false; el.classList.remove("end"); clearInterval(T.id); T.id=setInterval(tick,250); tick(); }
+function tick(){
+  const left=Math.max(0,Math.round((T.end-Date.now())/1000)); const el=document.getElementById("timer");
+  document.getElementById("t-time").textContent=Math.floor(left/60)+":"+pad(left%60);
+  document.getElementById("t-lbl").textContent=left>0?T.label:"时间到，开始下一组";
+  document.getElementById("t-arc").setAttribute("stroke-dashoffset",(144.5*(1-left/Math.max(1,T.total))).toFixed(1));
+  if(left<=0){ clearInterval(T.id); T.id=null; el.classList.add("end"); buzz(); }
+}
+function buzz(){ try{ navigator.vibrate&&navigator.vibrate([250,120,250]); }catch(e){}
+  try{ if(!actx) return; [0,0.25].forEach(o=>{ const os=actx.createOscillator(), g=actx.createGain(); os.frequency.value=880; g.gain.setValueAtTime(0.0001,actx.currentTime+o); g.gain.exponentialRampToValueAtTime(0.3,actx.currentTime+o+0.02); g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+o+0.18); os.connect(g).connect(actx.destination); os.start(actx.currentTime+o); os.stop(actx.currentTime+o+0.2); }); }catch(e){} }
+
+/* ---------- wake lock ---------- */
+let lock=null, wantLock=false;
+async function getLock(){ try{ lock=await navigator.wakeLock.request("screen"); lock.addEventListener("release",()=>{ lock=null; updWake(); }); }catch(e){ lock=null; wantLock=false; } updWake(); }
+function updWake(){ const b=document.getElementById("wake"); b.setAttribute("aria-pressed",!!lock); b.textContent=lock?"屏幕常亮 开":"屏幕常亮"; }
+document.addEventListener("visibilitychange",()=>{ if(wantLock&&!lock&&document.visibilityState==="visible") getLock(); });
+
+/* ---------- events ---------- */
+document.addEventListener("click",ev=>{
+  if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  const b=ev.target.closest("[data-act]"); if(!b||b.tagName==="INPUT") return;
+  const act=b.dataset.act, v=b.dataset.v, slot=b.dataset.slot, date=UI.date;
+  switch(act){
+    case "tab": UI.view=v; render(); window.scrollTo(0,0); break;
+    case "wake": if(!("wakeLock" in navigator)){ b.textContent="此设备不支持"; return; } if(lock){ wantLock=false; lock.release(); } else { wantLock=true; getLock(); } break;
+    case "week": { const ws=addDays(S.start,(Number(v)-1)*7); let pick=ws; for(let i=0;i<7;i++){ const d=addDays(ws,i); if(d===TODAY){ pick=d; break; } } UI.date=pick; UI.open.clear(); render(); break; }
+    case "day": UI.date=v; UI.open.clear(); render(); break;
+    case "override": if(v===""||v===baseType(date)) delete S.override[date]; else S.override[date]=v; save(); render(); break;
+    case "warm": { const d=dayLog(date,true); d.warm=d.warm||[]; d.warm[Number(v)]=!d.warm[Number(v)]; save(); b.setAttribute("aria-pressed",!!d.warm[Number(v)]); break; }
+    case "toggle": UI.open.has(v)?UI.open.delete(v):UI.open.add(v); rerenderCard(v); break;
+    case "var": { const s=slotLog(date,slot,true); s.cur=Number(v); save(); rerenderCard(slot); break; }
+    case "w": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true); e.w=Math.max(0,Math.round(((e.w||0)+Number(v))*2)/2); save(); rerenderCard(slot); break; }
+    case "rep": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.reps[i]=Math.max(0,e.reps[i]+Number(v)); save(); rerenderCard(slot); break; }
+    case "set": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.done[i]=!e.done[i]; save(); rerenderCard(slot);
+      if(e.done[i]&&S.rest>0&&!e.done.every(Boolean)) startTimer(S.rest,"组间休息　"+SLOTS[slot].v[vi].n+" 第 "+(e.done.filter(Boolean).length+1)+" 组");
+      else if(e.done[i]&&S.rest>0&&e.done.every(Boolean)) startTimer(S.rest,"休息后做下一个动作");
+      break; }
+    case "cardio": { const d=dayLog(date,true); d.cardio=!d.cardio; save(); render(); break; }
+    case "stretch": { const d=dayLog(date,true); d.stretch=!d.stretch; save(); render(); break; }
+    case "timer": startTimer(Number(v),b.dataset.l||"计时"); break;
+    case "t-add": T.end=Math.max(Date.now(),T.end)+Number(v)*1000; T.total=Math.max(T.total,Math.round((T.end-Date.now())/1000)); if(!T.id){ document.getElementById("timer").classList.remove("end"); T.id=setInterval(tick,250); } tick(); break;
+    case "t-stop": clearInterval(T.id); T.id=null; document.getElementById("timer").hidden=true; break;
+    case "rest-pref": S.rest=Number(v); save(); ["60","90","0"].forEach(x=>document.getElementById("rp"+x).setAttribute("aria-pressed",String(S.rest)===x)); break;
+    case "bw-add": { const d=document.getElementById("bw-date").value, kg=parseFloat(document.getElementById("bw-kg").value);
+      if(!d||!(kg>20&&kg<400)){ document.getElementById("bw-kg").focus(); return; }
+      S.body=S.body.filter(x=>x.d!==d); S.body.push({d,kg:Math.round(kg*10)/10}); save(); render(); break; }
+    case "bw-del": S.body=S.body.filter(x=>x.d!==v); save(); render(); break;
+    case "sheet": openSheet(v); break;
+    case "sheet-close": closeSheet(); break;
+    case "export": {
+      const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});
+      const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="减脂计划备份-"+TODAY+".json";
+      document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      document.getElementById("backup-msg").textContent="已导出 减脂计划备份-"+TODAY+".json，存到手机文件里。"; break; }
+  }
+});
+document.getElementById("sheet").addEventListener("click",ev=>{ if(ev.target.id==="sheet") closeSheet(); });
+document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!document.getElementById("sheet").hidden) closeSheet(); });
+document.addEventListener("change",ev=>{
+  const el=ev.target; const act=el.dataset&&el.dataset.act; if(!act) return;
+  if(act==="win"){ const slot=el.dataset.slot, vi=curVar(UI.date,slot), e=entryFor(UI.date,slot,vi,true); const n=parseFloat(el.value); e.w=isFinite(n)&&n>=0?Math.round(n*2)/2:null; save(); rerenderCard(slot); }
+  if(act==="waist"){ const n=parseFloat(el.value); if(isFinite(n)&&n>0) S.waist[el.dataset.v]=Math.round(n*10)/10; else delete S.waist[el.dataset.v]; save(); render(); }
+  if(act==="start"&&/^\d{4}-\d{2}-\d{2}$/.test(el.value)){ S.start=el.value; S.override={}; UI.date=null; save(); render(); }
+  if(act==="import"&&el.files&&el.files[0]){
+    el.files[0].text().then(t=>{ const o=JSON.parse(t); if(!o||typeof o!=="object"||!o.days) throw 0; S=normalize(o); UI.date=null; save(); render();
+      const m=document.getElementById("backup-msg"); if(m) m.textContent="已导入备份。"; })
+    .catch(()=>{ const m=document.getElementById("backup-msg"); if(m) m.textContent="这个文件不是本页面导出的备份，没有导入。"; });
+  }
+});
+
+render();
+})();
+</script>
+
+</body>
+</html>

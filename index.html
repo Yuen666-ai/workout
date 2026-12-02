@@ -289,48 +289,40 @@ ul.diet{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
 const DEFAULT_START = "2026-11-30";
 const R = (min,max,unit) => ({sets:3,min,max,unit:unit||"次"});
 const SLOTS = {
-  A1:{why:["大腿前侧、臀部、核心","下肢是全身最大的肌群，单次消耗最高，保住腿部肌肉"],v:[
-    {n:"高脚杯深蹲",en:"Goblet Squat",t:R(10,12),tip:"膝盖跟脚尖同向，蹲到大腿接近水平"},
+  A1:{why:["大腿前侧、臀部","有靠背和轨道支撑，新手也能安全地用较大重量练下肢，单次消耗最高"],v:[
     {n:"腿举",en:"Leg Press",t:R(10,12),tip:"脚放踏板中间与肩同宽，不锁死膝盖，下放时腰不离开靠垫"},
-    {n:"史密斯深蹲",en:"Smith Machine Squat",t:R(10,12),tip:"脚略站在杠铃前方，挺胸，蹲到大腿接近水平"}]},
-  A1b:{why:["大腿前侧、臀部、核心","下肢是全身最大的肌群，单次消耗最高，保住腿部肌肉"],v:[
-    {n:"杠铃深蹲",en:"Barbell Back Squat",t:R(10,12),tip:"从空杠起练。杠放斜方肌上，吸气收紧核心再下蹲，膝盖跟脚尖同向"},
-    {n:"高脚杯深蹲",en:"Goblet Squat",t:R(10,12),tip:"膝盖跟脚尖同向，蹲到大腿接近水平"},
-    {n:"史密斯深蹲",en:"Smith Machine Squat",t:R(10,12),tip:"脚略站在杠铃前方，挺胸，蹲到大腿接近水平"}]},
+    {n:"史密斯深蹲",en:"Smith Machine Squat",t:R(10,12),tip:"脚略站在杠铃前方，挺胸，蹲到大腿接近水平"},
+    {n:"高脚杯深蹲",en:"Goblet Squat",t:R(10,12),tip:"膝盖跟脚尖同向，蹲到大腿接近水平"}]},
   A2:{why:["胸、肩前侧、手臂后侧","保住上身推的肌肉，减脂后胸肩线条更明显"],v:[
-    {n:"哑铃卧推",en:"Dumbbell Bench Press",t:R(10,12),tip:"肩胛后收下沉，下放到胸侧"},
     {n:"器械推胸",en:"Machine Chest Press",t:R(10,12),tip:"把手调到胸中部高度，肩胛贴住靠背，推出时不耸肩"},
+    {n:"哑铃卧推",en:"Dumbbell Bench Press",t:R(10,12),tip:"肩胛后收下沉，下放到胸侧"},
     {n:"俯卧撑",en:"Push-up",t:R(10,12),tip:"身体一条直线，手比肩略宽，胸口接近地面；做不了就跪姿",bw:1}]},
   A3:{why:["背阔肌、手臂前侧","练宽背，腰线显得更窄；平衡推类动作，改善圆肩"],v:[
     {n:"高位下拉",en:"Lat Pulldown",t:R(10,12),tip:"拉到锁骨上方，不要后仰借力"},
     {n:"辅助引体向上",en:"Assisted Pull-up",t:R(10,12),tip:"配重越大越轻松；先沉肩再拉，下巴过杆，慢慢放下"},
-    {n:"弹力带下拉",en:"Band Lat Pulldown",t:R(10,12),tip:"弹力带挂高处，手肘往腰两侧拉，挤压背部",bw:1}]},
-  A4:{why:["大腿后侧、臀部、下背","身体后侧大肌群，消耗高；改善久坐造成的臀腿无力"],v:[
-    {n:"哑铃罗马尼亚硬拉",en:"Dumbbell Romanian Deadlift",t:R(10,12),tip:"背部挺直，臀部后推，大腿后侧有拉伸感"},
-    {n:"龙门架绳索拉起",en:"Cable Pull-through",t:R(10,12),tip:"背对龙门架，绳从两腿间穿过；臀部后推，再用臀发力站直"},
-    {n:"山羊挺身/背伸",en:"Back Extension",t:R(10,12),tip:"髋部压在垫子边缘，背部保持平直，起到身体一条直线即可，不过度后仰",bw:1}]},
-  A4b:{why:["大腿后侧、臀部、下背","身体后侧大肌群，消耗高；改善久坐造成的臀腿无力"],v:[
-    {n:"杠铃罗马尼亚硬拉",en:"Barbell Romanian Deadlift",t:R(10,12),tip:"从空杠起练。杠贴着大腿往下滑，背部挺直，臀部后推，到膝盖下方即可"},
+    {n:"单臂绳索下拉",en:"Single-Arm Cable Pulldown",t:R(10,12),tip:"龙门架滑轮调到最高，单手握把，手肘往同侧腰部拉；每侧做满再换"}]},
+  A4:{why:["大腿后侧、臀部、下背","身体后侧大肌群，消耗高；有垫子支撑，新手比硬拉更容易做对"],v:[
+    {n:"45度山羊挺身",en:"45° Back Extension",t:R(10,12),tip:"髋部压在垫子边缘，背部挺直，用臀部发力起身，起到身体一条直线即可，不过度后仰；先徒手（重量留空），做满 12 次后抱哑铃片加重"},
     {n:"哑铃罗马尼亚硬拉",en:"Dumbbell Romanian Deadlift",t:R(10,12),tip:"背部挺直，臀部后推，大腿后侧有拉伸感"},
     {n:"龙门架绳索拉起",en:"Cable Pull-through",t:R(10,12),tip:"背对龙门架，绳从两腿间穿过；臀部后推，再用臀发力站直"}]},
   A5:{why:["核心","稳定躯干，让其他动作更安全、能用更大重量"],v:[
     {n:"平板支撑",en:"Plank",t:R(30,45,"秒"),tip:"身体一条直线，不塌腰",bw:1},
     {n:"死虫",en:"Dead Bug",t:R(10,12),tip:"腰背贴地，对侧手脚同时慢慢伸直再收回，每侧算 1 次",bw:1},
-    {n:"跪姿平板支撑",en:"Kneeling Plank",t:R(30,45,"秒"),tip:"膝盖着地，从头到膝一条直线，不塌腰",bw:1}]},
-  B1:{why:["大腿前侧、臀部","有靠背支撑，新手也能安全用较大重量刺激下肢"],v:[
-    {n:"腿举",en:"Leg Press",t:R(10,12),tip:"不锁死膝盖，下放时腰不离开靠垫"},
-    {n:"哑铃箭步蹲",en:"Dumbbell Lunge",t:R(10,12),tip:"上身直立，前后膝都约 90 度，前脚跟发力站起；每侧算 1 次"},
-    {n:"保加利亚分腿蹲",en:"Bulgarian Split Squat",t:R(10,12),tip:"后脚放凳上，重心在前腿，垂直下蹲；每侧做满再换"}]},
+    {n:"器械卷腹",en:"Ab Crunch Machine",t:R(12,15),tip:"背贴靠垫，用腹部把上身卷向膝盖，不要用手臂拉"}]},
+  B1:{why:["大腿前侧、臀部","有轨道保护，和训练 A 的腿举换着练，刺激角度不同"],v:[
+    {n:"史密斯深蹲",en:"Smith Machine Squat",t:R(10,12),tip:"脚略站在杠铃前方，挺胸，蹲到大腿接近水平"},
+    {n:"高脚杯深蹲",en:"Goblet Squat",t:R(10,12),tip:"膝盖跟脚尖同向，蹲到大腿接近水平"},
+    {n:"哑铃箭步蹲",en:"Dumbbell Lunge",t:R(10,12),tip:"上身直立，前后膝都约 90 度，前脚跟发力站起；每侧算 1 次"}]},
   B2:{why:["肩部","肩部饱满让上身比例更好，视觉上腰更细"],v:[
-    {n:"坐姿哑铃推肩",en:"Seated Dumbbell Shoulder Press",t:R(10,12),tip:"核心收紧，不弓腰"},
     {n:"器械推肩",en:"Machine Shoulder Press",t:R(10,12),tip:"座椅调到把手与肩同高，背贴靠垫，推起不耸肩"},
+    {n:"坐姿哑铃推肩",en:"Seated Dumbbell Shoulder Press",t:R(10,12),tip:"核心收紧，不弓腰"},
     {n:"站姿哑铃推举",en:"Standing Dumbbell Press",t:R(10,12),tip:"臀和腹部夹紧，身体不后仰，哑铃推到头顶正上方"}]},
   B3:{why:["中背、后肩","改善驼背圆肩，保住背部肌肉"],v:[
-    {n:"坐姿划船",en:"Seated Cable Row",t:R(10,12),tip:"拉向腹部，挤压肩胛"},
+    {n:"坐姿划船",en:"Seated Cable Row",t:R(10,12),tip:"绳索划船器，拉向腹部，挤压肩胛，身体不前后晃"},
     {n:"单臂哑铃划船",en:"One-Arm Dumbbell Row",t:R(10,12),tip:"一手一膝撑凳，背部平直，手肘往后口袋方向拉；每侧做满"},
-    {n:"龙门架划船",en:"Standing Cable Row",t:R(10,12),tip:"微屈膝站稳，拉到腹部，肩胛往中间夹，不要身体后仰"}]},
-  B4:{why:["臀部","臀部是最大的单块肌肉之一，变强后深蹲、硬拉也更有力"],v:[
-    {n:"臀桥/臀推",en:"Hip Thrust",t:R(12,12),tip:"顶端停 1 秒，用臀发力不用腰"},
+    {n:"器械划船",en:"Machine Row",t:R(10,12),tip:"胸贴靠垫，座椅调到把手与胸同高，拉到底时肩胛往中间夹"}]},
+  B4:{why:["臀部","臀部是最大的单块肌肉之一，变强后深蹲等动作也更有力"],v:[
+    {n:"史密斯臀推",en:"Smith Machine Hip Thrust",t:R(12,12),tip:"上背靠凳，杠铃垫上软垫放在髋部，脚跟发力把臀推到最高，停 1 秒；用臀发力不用腰"},
     {n:"哑铃臀桥",en:"Dumbbell Glute Bridge",t:R(12,12),tip:"躺地上，哑铃放髋部，脚跟发力把臀抬到最高，停 1 秒"},
     {n:"单腿臀桥",en:"Single-Leg Glute Bridge",t:R(12,12),tip:"一条腿伸直，另一侧脚跟发力抬臀，骨盆保持水平；每侧算 1 次",bw:1}]},
   B5:{why:["握力、核心、上背","全身同时用力，心率上升快，像一段短有氧"],v:[
@@ -338,28 +330,29 @@ const SLOTS = {
     {n:"悬垂举腿",en:"Hanging Leg Raise",t:R(10,12),tip:"挂在单杠上，不晃身体，屈膝把腿举到髋部高度再慢放",bw:1},
     {n:"卷腹",en:"Crunch",t:R(12,15),tip:"下背贴地，用腹部把肩膀卷离地面，不要手抱头硬拉脖子",bw:1}]}
 };
-const DAY_A = w => [w>=5?"A1b":"A1","A2","A3",w>=5?"A4b":"A4","A5"];
+const DAY_A = () => ["A1","A2","A3","A4","A5"];
 const DAY_B = () => ["B1","B2","B3","B4","B5"];
 const PHASES = [
-  {w:[1,2],s:"学动作，重量偏保守，宁轻勿变形",c:"坡度 8%，20 分钟",inc:"8",min:20},
-  {w:[3,4],s:"按加重规则推进",c:"坡度 9-10%，20 分钟",inc:"9-10",min:20},
-  {w:[5,6],s:"训练 A 第 1 个动作换成杠铃深蹲，第 4 个动作换成杠铃罗马尼亚硬拉（都从空杠起练，仍是 5 个动作）",c:"坡度 10-12%，20 分钟",inc:"10-12",min:20},
-  {w:[7,8],s:"继续加重；第 8 周末评估",c:"坡度 10-12%，可延长到 25 分钟",inc:"10-12",min:20,max:25}
+  {w:[1,2],s:"学动作，重量偏保守，宁轻勿变形",c:"坡度 8%，15 分钟",inc:"8",min:15},
+  {w:[3,4],s:"按加重规则推进",c:"坡度 9-10%，15-20 分钟",inc:"9-10",min:15,max:20},
+  {w:[5,6],s:"继续按加重规则推进，动作不变",c:"坡度 10-12%，20 分钟",inc:"10-12",min:20},
+  {w:[7,8],s:"继续加重；第 8 周末评估",c:"坡度 10-12%，20 分钟",inc:"10-12",min:20}
 ];
 const phaseOf = w => PHASES[Math.min(3,Math.max(0,Math.floor((w-1)/2)))];
-const WARM = [
-  {t:"跑步机坡度 5%、速度 4-4.5 km/h，走 5 分钟，身体微微发热即可。"},
-  {t:"动态拉伸约 3 分钟，每项 10 次。",moves:["开合跳","原地高抬腿","徒手深蹲","弓步转体","手臂画圈","猫牛式"]},
-  {t:"第一个力量动作用很轻的重量做 1-2 组 × 10 次，熟悉动作轨迹（不计入正式组）。"}
+/* warm-up: about 6 minutes; the moves depend on the day type */
+const WARM = t => [
+  {t:"跑步机或单车 3 分钟，速度逐渐加快，身体微微出汗即可。"},
+  {t:"3 个动态动作，每个 30 秒。",moves:t==="B"?["弓步转体","猫牛式","开合跳"]:["徒手深蹲","早安式体前屈","手臂画圈"]},
+  {t:"只给第 1 个力量动作做热身组：正式重量的一半 × 10 次，再用 3/4 重量 × 5 次（不计入正式组）。第 2 个动作开始直接做正式组。"}
 ];
 const STRETCH = [["大腿前侧","股四头肌拉伸"],["大腿后侧","腘绳肌拉伸"],["臀部","4字拉伸 臀部"],["小腿","小腿拉伸"],["胸","胸部拉伸 门框"],["背阔","背阔肌拉伸"]];
-const DIET = ["每餐都有一份蛋白质：鸡蛋、鸡胸、鱼、瘦肉、豆腐、牛奶或酸奶。","每餐一半是蔬菜，主食保留但份量适中，优先糙米、燕麦、全麦面包。","饮料换成白水、无糖茶或黑咖啡；奶茶、汽水、果汁少喝。","零食、油炸、宵夜减少，外卖选少油少酱的做法。","训练后 1-2 小时内正常吃一餐，含蛋白质和主食。","每晚尽量睡够 7 小时，睡眠不足会让食欲变大、恢复变慢。"];
+const DIET = ["每餐都有一份蛋白质：鸡蛋、鸡胸、鱼、瘦肉、豆腐、牛奶或酸奶。","每餐一半是蔬菜，主食保留但份量适中，优先糙米、燕麦、全麦面包。","饮料换成白水、无糖茶或黑咖啡；奶茶、汽水、果汁少喝。","零食、油炸、宵夜减少，外卖选少油少酱的做法。","训练后 1-2 小时内正常吃一餐，含蛋白质和主食。","每天走 8000 步左右，日常活动对减脂帮助很大，也不影响恢复。","每晚尽量睡够 7 小时，睡眠不足会让食欲变大、恢复变慢。"];
 /* one hand-picked YouTube tutorial per move (checked 2026-11-30); "en" marks an English-only video */
 const VID = {
   "高脚杯深蹲":"v6-3i1zR2-o","腿举":"Mrcx7fha1ww","史密斯深蹲":"Ssi4AlTUOcw","杠铃深蹲":"udEvWcNny7g",
   "哑铃卧推":"dBDWXWS3x2E","器械推胸":"zf64TDh3-14","俯卧撑":"l_g5UFjqo3E",
   "高位下拉":"MLHU3Icw8mU","辅助引体向上":"2L_BErVeAe0","弹力带下拉":"OhquQspVpIs",
-  "哑铃罗马尼亚硬拉":"5u_hQA-r4yk","杠铃罗马尼亚硬拉":"DL5LcplZB4c","龙门架绳索拉起":"VRDxdi2d-2c","山羊挺身/背伸":"h7c4wuYzcPc",
+  "哑铃罗马尼亚硬拉":"5u_hQA-r4yk","杠铃罗马尼亚硬拉":"DL5LcplZB4c","龙门架绳索拉起":"VRDxdi2d-2c","山羊挺身/背伸":"h7c4wuYzcPc","45度山羊挺身":"h7c4wuYzcPc",
   "平板支撑":"P86t7zCZQpI","死虫":"Afa89jCoKuw","跪姿平板支撑":"kFEH4VcK_hw",
   "哑铃箭步蹲":"xkVJwcwE_no","保加利亚分腿蹲":"9rZ-_8BLE0A",
   "坐姿哑铃推肩":"aDAtXz_hAmM","器械推肩":"mX2phX0ksXQ","站姿哑铃推举":"kiK7V9Wedec",
@@ -412,13 +405,15 @@ function baseType(date){
   return d===5?"C":"R";
 }
 function typeOf(date){ const o=S.override[date]; if(o) return o; const b=baseType(date); return (b==="pre"||b==="post")?"R":b; }
-function slotsOf(type,w){ return type==="A"?DAY_A(w):type==="B"?DAY_B():[]; }
+function slotsOf(type,w){ return type==="A"?DAY_A():type==="B"?DAY_B():[]; }
 function defaultDate(){ if(diff(S.start,TODAY)<0) return S.start; return TODAY; }
 
 /* ---------- day log helpers ---------- */
 function dayLog(date,create){ let d=S.days[date]; if(!d&&create){ d=S.days[date]={ex:{},warm:[],cardio:false,stretch:false}; } return d; }
 function slotLog(date,slot,create){ const d=dayLog(date,create); if(!d) return null; let s=d.ex[slot]; if(!s&&create){ s=d.ex[slot]={cur:0,by:{}}; } return s; }
-function curVar(date,slot){ const s=slotLog(date,slot,false); const i=s&&Number.isInteger(s.cur)?s.cur:0; return Math.min(i,SLOTS[slot].v.length-1); }
+function curVar(date,slot){ const s=slotLog(date,slot,false), vs=SLOTS[slot].v; let i=Math.min(s&&Number.isInteger(s.cur)?s.cur:0,vs.length-1);
+  if(s&&s.by){ const has=n=>{ const e=s.by[n]; return !!(e&&e.done&&e.done.some(Boolean)); }; if(!has(vs[i].n)){ const j=vs.findIndex(x=>has(x.n)); if(j>=0) i=j; } }
+  return i; }
 function lastEntry(name,before){
   const dates=Object.keys(S.days).filter(d=>d<before).sort().reverse();
   for(const d of dates){ const ex=S.days[d].ex||{}; for(const k in ex){ const e=ex[k].by&&ex[k].by[name]; if(e&&e.done&&e.done.some(Boolean)) return {date:d,...e}; } }
@@ -555,7 +550,7 @@ function renderToday(){
   }
   if(base==="post") h+=`<div class="note" style="margin-top:16px"><b>8 周计划已结束。</b>到「指南与记录」量腰围、看体重和各动作的进步；要再来一轮，在设置里改开始日期。</div>`;
   const rel = date===TODAY?"今天":diff(TODAY,date)===1?"明天":diff(TODAY,date)===-1?"昨天":"";
-  const sub = t==="A"||t==="B" ? "力量 5 个动作 × 3 组，加爬坡，约 75 分钟" : t==="C" ? `可选：爬坡快走 30-40 分钟，没空就跳过` : "让肌肉恢复。可以散步，正常吃饭，睡够 7 小时";
+  const sub = t==="A"||t==="B" ? "力量 5 个动作 × 3 组，加有氧，约 60-75 分钟" : t==="C" ? `可选：有氧 30-40 分钟，没空就跳过` : "让肌肉恢复。可以散步，正常吃饭，睡够 7 小时";
   const p=dayProgress(date);
   h+=`<section class="hero">
     <div class="hero-meta">${base==="pre"||base==="post"?"":"第 "+w+" 周　"}${wdName(date)} ${md(date)}${rel?"　"+rel:""}</div>
@@ -569,8 +564,8 @@ function renderToday(){
 
   if(t==="A"||t==="B"){
     const dl=dayLog(date,false)||{warm:[]};
-    h+=`<section class="sec"><div class="sec-h"><span class="step">1</span><h2>热身</h2><span class="dur">10 分钟</span></div>`;
-    WARM.forEach((x,i)=>{ const on=!!(dl.warm&&dl.warm[i]);
+    h+=`<section class="sec"><div class="sec-h"><span class="step">1</span><h2>热身</h2><span class="dur">6 分钟</span></div>`;
+    WARM(t).forEach((x,i)=>{ const on=!!(dl.warm&&dl.warm[i]);
       h+=`<div class="check"><button class="box" data-act="warm" data-v="${i}" aria-pressed="${on}" aria-label="完成第 ${i+1} 项"></button><div><p>${x.t}</p>${x.moves?`<div class="moves">${x.moves.map(m=>vbtn(m,"mv",ico.play+m,yt(m+" 动作教学"))).join("")}</div>`:""}</div></div>`; });
     h+=`</section>`;
     h+=`<section class="sec"><div class="sec-h"><span class="step">2</span><h2>力量</h2><span class="dur">40 分钟</span></div>
@@ -584,7 +579,7 @@ function renderToday(){
     h+=stretchHTML(date,2);
   } else {
     let nx=null; for(let i=1;i<=7;i++){ const d=addDays(date,i); const tt=typeOf(d); if(tt==="A"||tt==="B"){ nx=[d,tt]; break; } }
-    h+=`<section class="sec"><div class="restcard"><p><b>今天不练。</b></p>${nx?`<p class="sec-sub">下次训练：${wdName(nx[0])} ${md(nx[0])}，${TYPE_NAME[nx[1]]}</p>`:""}<p class="sec-sub">每周同一天早上空腹称体重，记在「指南与记录」里。</p></div></section>`;
+    h+=`<section class="sec"><div class="restcard"><p><b>今天不练。</b></p>${nx?`<p class="sec-sub">下次训练：${wdName(nx[0])} ${md(nx[0])}，${TYPE_NAME[nx[1]]}</p>`:""}<p class="sec-sub">每天走够 8000 步左右。每周同一天早上空腹称体重，记在「指南与记录」里。</p></div></section>`;
   }
   return h;
 }
@@ -637,6 +632,7 @@ function cardioHTML(date,ph,stepNo,long){
     <div class="cardio">
       <div class="cnums"><div class="cn"><b class="num">${ph.inc}%</b><span>坡度</span></div><div class="cn"><b class="num">4.5-5</b><span>速度 km/h</span></div><div class="cn"><b class="num">${mins}</b><span>分钟</span></div></div>
       <p>强度以“会喘但能说完整句子”为准。不扶扶手，扶着会大幅降低消耗。</p>
+      <p class="sec-sub">${long?"跑步机、单车、椭圆机任选，时长一样。":"跑步机被占就换单车或椭圆机，时长一样。"}</p>
       <div class="row2"><button class="btn pri" data-act="timer" data-v="${tmin*60}" data-l="爬坡快走 ${tmin} 分钟">开始 ${tmin} 分钟计时</button>
       <button class="btn" data-act="cardio" aria-pressed="${on}">${on?"已完成爬坡":"标记完成"}</button></div>
     </div></section>`;

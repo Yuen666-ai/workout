@@ -437,7 +437,10 @@ function defaultDate(){ if(diff(S.start,TODAY)<0) return S.start; return TODAY; 
 /* ---------- day log helpers ---------- */
 function dayLog(date,create){ let d=S.days[date]; if(!d&&create){ d=S.days[date]={ex:{},warm:[],cardio:false,stretch:false}; } return d; }
 function slotLog(date,slot,create){ const d=dayLog(date,create); if(!d) return null; let s=d.ex[slot]; if(!s&&create){ s=d.ex[slot]={cur:0,by:{}}; } return s; }
-function curVar(date,slot){ const s=slotLog(date,slot,false), vs=SLOTS[slot].v; let i=Math.min(s&&Number.isInteger(s.cur)?s.cur:0,vs.length-1);
+function curVar(date,slot){ const s=slotLog(date,slot,false), vs=SLOTS[slot].v;
+  if(s&&s.pick){ const j=vs.findIndex(x=>x.n===s.pick); if(j>=0) return j; }  /* the move the user tapped wins */
+  let i=Math.min(s&&Number.isInteger(s.cur)?s.cur:0,vs.length-1);
+  /* older logs stored only an index, so keep showing the move that was actually logged if the list order changed */
   if(s&&s.by){ const has=n=>{ const e=s.by[n]; return !!(e&&e.done&&e.done.some(Boolean)); }; if(!has(vs[i].n)){ const j=vs.findIndex(x=>has(x.n)); if(j>=0) i=j; } }
   return i; }
 function lastEntry(name,before){
@@ -793,7 +796,7 @@ document.addEventListener("click",ev=>{
     case "override": if(v===""||v===baseType(date)) delete S.override[date]; else S.override[date]=v; save(); render(); break;
     case "warm": { const d=dayLog(date,true); d.warm=d.warm||[]; d.warm[Number(v)]=!d.warm[Number(v)]; save(); b.setAttribute("aria-pressed",!!d.warm[Number(v)]); break; }
     case "toggle": UI.open.has(v)?UI.open.delete(v):UI.open.add(v); rerenderCard(v); break;
-    case "var": { const s=slotLog(date,slot,true); s.cur=Number(v); save(); rerenderCard(slot); break; }
+    case "var": { const s=slotLog(date,slot,true); s.cur=Number(v); s.pick=SLOTS[slot].v[Number(v)].n; save(); rerenderCard(slot); break; }
     case "w": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true); e.w=Math.max(0,Math.round(((e.w||0)+Number(v))*2)/2); save(); rerenderCard(slot); break; }
     case "rep": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.reps[i]=Math.max(0,e.reps[i]+Number(v)); save(); rerenderCard(slot); break; }
     case "set": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.done[i]=!e.done[i]; save(); rerenderCard(slot);

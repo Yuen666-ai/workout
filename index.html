@@ -349,6 +349,19 @@ const SLOTS = {
     {n:"站姿提踵",en:"Standing Calf Raise",t:R2(15,20),tip:"前脚掌踩在台阶边缘，脚跟慢慢放到最低再踮到最高，顶端停 1 秒；可以手拿哑铃加重"},
     {n:"腿举机提踵",en:"Leg Press Calf Raise",t:R2(15,20),tip:"腿推到接近伸直，只用前脚掌踩踏板下缘，用小腿推起再慢放；膝盖不锁死"}]}
 };
+/* moves dropped from the plan; a day that logged one still shows it, marked 旧动作 */
+const RETIRED = {
+  A1:[{n:"杠铃深蹲",en:"Barbell Back Squat",t:R(10,12),tip:"从空杠起练。杠放斜方肌上，吸气收紧核心再下蹲，膝盖跟脚尖同向"}],
+  A3:[{n:"弹力带下拉",en:"Band Lat Pulldown",t:R(10,12),tip:"弹力带挂高处，手肘往腰两侧拉，挤压背部",bw:1}],
+  A4:[{n:"杠铃罗马尼亚硬拉",en:"Barbell Romanian Deadlift",t:R(10,12),tip:"从空杠起练。杠贴着大腿往下滑，背部挺直，臀部后推，到膝盖下方即可"}],
+  A5:[{n:"跪姿平板支撑",en:"Kneeling Plank",t:R(30,45,"秒"),tip:"膝盖着地，从头到膝一条直线，不塌腰",bw:1}],
+  B1:[{n:"保加利亚分腿蹲",en:"Bulgarian Split Squat",t:R(10,12),tip:"后脚放凳上，重心在前腿，垂直下蹲；每侧做满再换"}],
+  B3:[{n:"龙门架划船",en:"Standing Cable Row",t:R(10,12),tip:"微屈膝站稳，拉到腹部，肩胛往中间夹，不要身体后仰"}],
+  B4:[{n:"臀桥/臀推",en:"Hip Thrust",t:R(12,12),tip:"顶端停 1 秒，用臀发力不用腰"}]
+};
+/* old slot keys and move names, folded into the current ones when data is loaded */
+const SLOT_ALIAS = {A1b:"A1",A4b:"A4"};
+const NAME_ALIAS = {"山羊挺身/背伸":"45度山羊挺身"};
 const DAY_A = () => ["A1","A2","A3","A4","A5"];
 const DAY_B = () => ["B1","B2","B3","B4","B5"];
 const DAY_C = () => ["C1","C2","C3","C4","C5","C6"];
@@ -385,7 +398,7 @@ const VID = {
   "坐姿划船":"n0Q4lPhMxyI","单臂哑铃划船":"VJiVVkb5ppo","龙门架划船":"taX-kdxTDHY",
   "臀桥/臀推":"EkvccRWyqo0","哑铃臀桥":"Dyu61BOqNGo","单腿臀桥":"19Zd4qj2U78",
   "农夫行走":"YiTmlTBtF6E","悬垂举腿":"G0hPt2eYXIM","卷腹":"IaVOSf3y7gA",
-  "开合跳":"45V6yEOnr4A","原地高抬腿":"XHWF5lL-FCw","徒手深蹲":"bgVKhxKpqc4","弓步转体":"LXhbnSIvYLQ","手臂画圈":"-g91PZvVad0","猫牛式":"xosugVQ9uL4",
+  "徒手深蹲":"bgVKhxKpqc4","弓步转体":"LXhbnSIvYLQ","手臂画圈":"-g91PZvVad0",
   "大腿前侧":"xq3ge79FZPQ","大腿后侧":"HN3DpT6eRvo","臀部":"v1d-HF_5iG0","小腿":"Mvs3PAtEc3g","胸":"CSq71Q1KFqw","背阔":"yH7YHn5r33g"
 };
 const VID_EN = new Set(["龙门架绳索拉起","手臂画圈","史密斯臀推","早安式体前屈","开合扩胸","腿举机提踵"]);
@@ -414,9 +427,23 @@ const LS_KEY = "fatloss8w.v1";
 let S = blank();
 function blank(){ return {v:1,start:DEFAULT_START,rest:90,days:{},body:[],waist:{},override:{}}; }
 function normalize(o){ const b=blank(); if(!o||typeof o!=="object") return b;
-  return {v:1,start:/^\d{4}-\d{2}-\d{2}$/.test(o.start)?o.start:b.start,rest:[0,60,90].includes(o.rest)?o.rest:90,
+  return migrate({v:1,start:/^\d{4}-\d{2}-\d{2}$/.test(o.start)?o.start:b.start,rest:[0,60,90].includes(o.rest)?o.rest:90,
     days:o.days&&typeof o.days==="object"?o.days:{},body:Array.isArray(o.body)?o.body:[],waist:o.waist&&typeof o.waist==="object"?o.waist:{},
-    override:o.override&&typeof o.override==="object"?o.override:{}}; }
+    override:o.override&&typeof o.override==="object"?o.override:{}}); }
+/* fold renamed slots and moves into the current ones, so older logs stay visible and keep their history */
+function migrate(st){
+  for(const d in st.days){ const ex=st.days[d]&&st.days[d].ex; if(!ex||typeof ex!=="object") continue;
+    for(const oldK in SLOT_ALIAS){ const src=ex[oldK]; if(!src) continue; const k=SLOT_ALIAS[oldK];
+      const dst=ex[k]||(ex[k]={by:{}}); dst.by=dst.by||{};
+      for(const n in (src.by||{})) if(!dst.by[n]) dst.by[n]=src.by[n];
+      if(!ex[k].pick&&src.pick) dst.pick=src.pick;
+      delete ex[oldK]; }
+    for(const k in ex){ const sl=ex[k]; if(!sl||!sl.by) continue;
+      for(const o in NAME_ALIAS){ const n=NAME_ALIAS[o];
+        if(sl.by[o]){ if(!sl.by[n]) sl.by[n]=sl.by[o]; delete sl.by[o]; }
+        if(sl.pick===o) sl.pick=n; } } }
+  return st;
+}
 try{ const raw=localStorage.getItem(LS_KEY); if(raw) S=normalize(JSON.parse(raw)); }catch(e){}
 
 const UI = {view:"today",date:null,open:new Set(),sync:"local"};
@@ -431,13 +458,19 @@ function baseType(date){
   return d===5?"C":"R";
 }
 function typeOf(date){ const o=S.override[date]; if(o) return o; const b=baseType(date); return (b==="pre"||b==="post")?"R":b; }
-function slotsOf(type,w){ return type==="A"?DAY_A():type==="B"?DAY_B():type==="C"?DAY_C():[]; }
+function slotsOf(type){ return type==="A"?DAY_A():type==="B"?DAY_B():type==="C"?DAY_C():[]; }
 function defaultDate(){ if(diff(S.start,TODAY)<0) return S.start; return TODAY; }
 
 /* ---------- day log helpers ---------- */
 function dayLog(date,create){ let d=S.days[date]; if(!d&&create){ d=S.days[date]={ex:{},warm:[],cardio:false,stretch:false}; } return d; }
 function slotLog(date,slot,create){ const d=dayLog(date,create); if(!d) return null; let s=d.ex[slot]; if(!s&&create){ s=d.ex[slot]={cur:0,by:{}}; } return s; }
-function curVar(date,slot){ const s=slotLog(date,slot,false), vs=SLOTS[slot].v;
+function varsOf(date,slot){
+  const s=slotLog(date,slot,false), vs=SLOTS[slot].v, old=RETIRED[slot]||[];
+  if(!s||!s.by) return vs;
+  const extra=old.filter(x=>{ const e=s.by[x.n]; return e&&e.done&&e.done.some(Boolean); }).map(x=>({...x,old:1}));
+  return extra.length? vs.concat(extra) : vs;
+}
+function curVar(date,slot){ const s=slotLog(date,slot,false), vs=varsOf(date,slot);
   if(s&&s.pick){ const j=vs.findIndex(x=>x.n===s.pick); if(j>=0) return j; }  /* the move the user tapped wins */
   let i=Math.min(s&&Number.isInteger(s.cur)?s.cur:0,vs.length-1);
   /* older logs stored only an index, so keep showing the move that was actually logged if the list order changed */
@@ -449,7 +482,7 @@ function lastEntry(name,before){
   return null;
 }
 function entryFor(date,slot,vi,create){
-  const v=SLOTS[slot].v[vi]; const s=slotLog(date,slot,create); if(!s) return null;
+  const v=varsOf(date,slot)[vi]; const s=slotLog(date,slot,create); if(!s) return null;
   let e=s.by[v.n];
   if(!e&&create){ const last=lastEntry(v.n,date);
     e=s.by[v.n]=freshEntry(v,last); }
@@ -457,7 +490,7 @@ function entryFor(date,slot,vi,create){
 }
 function previewEntry(date,slot,vi){
   const e=entryFor(date,slot,vi,false); if(e) return e;
-  const v=SLOTS[slot].v[vi]; const last=lastEntry(v.n,date);
+  const v=varsOf(date,slot)[vi]; const last=lastEntry(v.n,date);
   return freshEntry(v,last);
 }
 function freshEntry(v,last){
@@ -469,8 +502,8 @@ function needsUp(name,t,before){
   if(l.done.length===t.sets&&l.done.every(Boolean)&&l.reps.every(r=>r>=t.max)) return l; return null;
 }
 function dayProgress(date){
-  const t=typeOf(date), w=weekOf(date), sl=slotsOf(t,w); if(!sl.length) return null;
-  let done=0,total=0; for(const s of sl){ const vi=curVar(date,s), e=entryFor(date,s,vi,false); total+=SLOTS[s].v[vi].t.sets; if(e) done+=e.done.filter(Boolean).length; }
+  const t=typeOf(date), w=weekOf(date), sl=slotsOf(t); if(!sl.length) return null;
+  let done=0,total=0; for(const s of sl){ const vi=curVar(date,s), e=entryFor(date,s,vi,false); total+=varsOf(date,s)[vi].t.sets; if(e) done+=e.done.filter(Boolean).length; }
   return {done,total};
 }
 
@@ -604,7 +637,7 @@ function renderToday(){
     h+=`</section>`;
     h+=`<section class="sec"><div class="sec-h"><span class="step">2</span><h2>力量</h2><span class="dur">40 分钟</span></div>
       <p class="sec-sub">每个动作 3 组 × 10-12 次，组间休息 60-90 秒；最后 1-2 次吃力但动作不变形。器材被占就点开换成替代动作。</p>`;
-    slotsOf(t,w).forEach((s,i)=>{ h+=cardHTML(date,s,i+1); });
+    slotsOf(t).forEach((s,i)=>{ h+=cardHTML(date,s,i+1); });
     h+=`</section>`;
     h+=cardioHTML(date,ph,3,false);
     h+=stretchHTML(date,4);
@@ -612,7 +645,7 @@ function renderToday(){
     h+=cardioHTML(date,ph,1,true);
     h+=`<section class="sec"><div class="sec-h"><span class="step">2</span><h2>小肌群和核心</h2><span class="dur">15 分钟</span></div>
       <p class="sec-sub">可选。每个动作 2 组 × 12-15 次，组间休息 45 秒；不做到力竭，最后留 2-3 次余力，以免影响第二天的力量训练。累了或腿还很酸就跳过。</p>`;
-    slotsOf(t,w).forEach((s,i)=>{ h+=cardHTML(date,s,i+1); });
+    slotsOf(t).forEach((s,i)=>{ h+=cardHTML(date,s,i+1); });
     h+=`</section>`;
     h+=stretchHTML(date,3);
   } else {
@@ -622,7 +655,7 @@ function renderToday(){
   return h;
 }
 function cardHTML(date,slot,no){
-  const S0=SLOTS[slot], vi=curVar(date,slot), v=S0.v[vi], e=previewEntry(date,slot,vi);
+  const S0=SLOTS[slot], vs=varsOf(date,slot), vi=curVar(date,slot), v=vs[vi], e=previewEntry(date,slot,vi);
   const open=UI.open.has(slot), done=e.done.filter(Boolean).length;
   const up=needsUp(v.n,v.t,date);
   const last=lastEntry(v.n,date);
@@ -631,14 +664,14 @@ function cardHTML(date,slot,no){
   let h=`<article class="ex${done>=n?" done":""}" id="card-${slot}">
     <button class="ex-head" data-act="toggle" data-v="${slot}" aria-expanded="${open}">
       <span class="ex-no">${no}</span>
-      <span class="ex-title"><b>${v.n}</b><small>${v.en}${vi>0?"　替代动作":""}</small></span>
+      <span class="ex-title"><b>${v.n}</b><small>${v.en}${v.old?"　旧动作":vi>0?"　替代动作":""}</small></span>
       <span class="ex-right"><span class="ex-target">${fmtT(v.t)}${unit!=="次"?`<small style="font-size:14px"> ${unit}</small>`:""}</span>
       <span class="dots">${rng(n).map(i=>`<i class="${e.done[i]?"on":""}"></i>`).join("")}</span></span>
     </button>`;
   if(up) h+=`<div class="up">该加重了：上次 ${up.w!=null?up.w+" kg ":""}${n} 组都做满 ${v.t.max} 次。哑铃 +1-2 kg，器械 +1 格，次数回到 ${v.t.min}。</div>`;
   if(open){
     h+=`<div class="ex-body">
-      <div class="vars">${S0.v.map((x,i)=>`<button class="chip" data-act="var" data-slot="${slot}" data-v="${i}" aria-pressed="${i===vi}"><span>${i===0?"主":"替代 "+i}</span>${x.n}</button>`).join("")}</div>
+      <div class="vars">${vs.map((x,i)=>`<button class="chip" data-act="var" data-slot="${slot}" data-v="${i}" aria-pressed="${i===vi}"><span>${x.old?"旧动作":i===0?"主":"替代 "+i}</span>${x.n}</button>`).join("")}</div>
       <p class="tip"><span class="tip-lbl">要点</span>${v.tip}</p>
       <div class="vids">
         ${vbtn(v.n,"vid yt",ico.yt+(watch(v.n)?(STANDALONE?"播放视频":"看教学视频")+(VID_EN.has(v.n)?"（英文）":""):"中文教学"),yt(v.n+" 动作教学"))}
@@ -667,13 +700,13 @@ function cardioHTML(date,ph,stepNo,long){
   const dl=dayLog(date,false)||{}; const on=!!dl.cardio;
   const mins= long? "25-30" : (ph.max?`${ph.min}-${ph.max}`:`${ph.min}`);
   const tmin= long? 25 : ph.min;
-  return `<section class="sec"><div class="sec-h"><span class="step">${stepNo}</span><h2>爬坡快走</h2><span class="dur">${mins} 分钟</span></div>
+  return `<section class="sec"><div class="sec-h"><span class="step">${stepNo}</span><h2>有氧（爬坡快走）</h2><span class="dur">${mins} 分钟</span></div>
     <div class="cardio">
-      <div class="cnums"><div class="cn"><b class="num">${ph.inc}%</b><span>坡度</span></div><div class="cn"><b class="num">4.5-5</b><span>速度 km/h</span></div><div class="cn"><b class="num">${mins}</b><span>分钟</span></div></div>
+      <div class="cnums"><div class="cn"><b class="num">${ph.inc}%</b><span>跑步机坡度</span></div><div class="cn"><b class="num">4.5-5</b><span>跑步机速度 km/h</span></div><div class="cn"><b class="num">${mins}</b><span>分钟</span></div></div>
       <p>强度以“会喘但能说完整句子”为准。不扶扶手，扶着会大幅降低消耗。</p>
-      <p class="sec-sub">${long?"前 3 分钟用 3-5% 低坡度走当热身，再调到目标坡度。跑步机、单车、椭圆机任选，时长一样。":"跑步机被占就换单车或椭圆机，时长一样。"}</p>
-      <div class="row2"><button class="btn pri" data-act="timer" data-v="${tmin*60}" data-l="爬坡快走 ${tmin} 分钟">开始 ${tmin} 分钟计时</button>
-      <button class="btn" data-act="cardio" aria-pressed="${on}">${on?"已完成爬坡":"标记完成"}</button></div>
+      <p class="sec-sub">${long?"前 3 分钟用 3-5% 低坡度走当热身，再调到目标坡度。跑步机、单车、椭圆机任选，时长一样。":"跑步机被占就换单车或椭圆机，时长一样。"}${"　坡度和速度只适用于跑步机；单车、椭圆机调阻力，强度同样以会喘但能说完整句子为准。"}</p>
+      <div class="row2"><button class="btn pri" data-act="timer" data-v="${tmin*60}" data-l="有氧 ${tmin} 分钟">开始 ${tmin} 分钟计时</button>
+      <button class="btn" data-act="cardio" aria-pressed="${on}">${on?"已完成有氧":"标记完成"}</button></div>
     </div></section>`;
 }
 function stretchHTML(date,stepNo){
@@ -758,7 +791,7 @@ function render(){
 }
 function rerenderCard(slot){
   const el=document.getElementById("card-"+slot); if(!el){ render(); return; }
-  const w=weekOf(UI.date), sl=slotsOf(typeOf(UI.date),w); const no=sl.indexOf(slot)+1;
+  const sl=slotsOf(typeOf(UI.date)); const no=sl.indexOf(slot)+1;
   const tmp=document.createElement("div"); tmp.innerHTML=cardHTML(UI.date,slot,no); el.replaceWith(tmp.firstElementChild);
   renderTop(); const pr=document.querySelector(".prog i"), pt=document.querySelector(".prog-txt");
   const p=dayProgress(UI.date); if(pr&&p){ pr.style.width=(p.done/p.total*100).toFixed(0)+"%"; pt.innerHTML=`<span>已完成 <b class="num">${p.done}</b> / ${p.total} 组</span><span>${p.done>=p.total?"力量部分完成":""}</span>`; }
@@ -796,12 +829,12 @@ document.addEventListener("click",ev=>{
     case "override": if(v===""||v===baseType(date)) delete S.override[date]; else S.override[date]=v; save(); render(); break;
     case "warm": { const d=dayLog(date,true); d.warm=d.warm||[]; d.warm[Number(v)]=!d.warm[Number(v)]; save(); b.setAttribute("aria-pressed",!!d.warm[Number(v)]); break; }
     case "toggle": UI.open.has(v)?UI.open.delete(v):UI.open.add(v); rerenderCard(v); break;
-    case "var": { const s=slotLog(date,slot,true); s.cur=Number(v); s.pick=SLOTS[slot].v[Number(v)].n; save(); rerenderCard(slot); break; }
+    case "var": { const s=slotLog(date,slot,true); s.cur=Number(v); s.pick=varsOf(date,slot)[Number(v)].n; save(); rerenderCard(slot); break; }
     case "w": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true); e.w=Math.max(0,Math.round(((e.w||0)+Number(v))*2)/2); save(); rerenderCard(slot); break; }
     case "rep": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.reps[i]=Math.max(0,e.reps[i]+Number(v)); save(); rerenderCard(slot); break; }
     case "set": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.done[i]=!e.done[i]; save(); rerenderCard(slot);
       const rest=slot[0]==="C"?Math.min(45,S.rest):S.rest;
-      if(e.done[i]&&S.rest>0&&!e.done.every(Boolean)) startTimer(rest,"组间休息　"+SLOTS[slot].v[vi].n+" 第 "+(e.done.filter(Boolean).length+1)+" 组");
+      if(e.done[i]&&S.rest>0&&!e.done.every(Boolean)) startTimer(rest,"组间休息　"+varsOf(date,slot)[vi].n+" 第 "+(e.done.filter(Boolean).length+1)+" 组");
       else if(e.done[i]&&S.rest>0&&e.done.every(Boolean)) startTimer(rest,"休息后做下一个动作");
       break; }
     case "cardio": { const d=dayLog(date,true); d.cardio=!d.cardio; save(); render(); break; }

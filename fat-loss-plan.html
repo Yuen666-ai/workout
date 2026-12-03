@@ -276,6 +276,7 @@ ul.diet{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
 /* ---------- plan data (from 8周减脂训练计划) ---------- */
 const DEFAULT_START = "2026-11-30";
 const R = (min,max,unit) => ({sets:3,min,max,unit:unit||"次"});
+const R2 = (min,max,unit) => ({sets:2,min,max,unit:unit||"次"});
 const SLOTS = {
   A1:{why:["大腿前侧、臀部","有靠背和轨道支撑，新手也能安全地用较大重量练下肢，单次消耗最高"],v:[
     {n:"腿举",en:"Leg Press",t:R(10,12),tip:"脚放踏板中间与肩同宽，不锁死膝盖，下放时腰不离开靠垫"},
@@ -316,10 +317,29 @@ const SLOTS = {
   B5:{why:["握力、核心、上背","全身同时用力，心率上升快，像一段短有氧"],v:[
     {n:"农夫行走",en:"Farmer's Walk",t:R(30,40,"米"),tip:"挺胸收腹，步幅小而稳"},
     {n:"悬垂举腿",en:"Hanging Leg Raise",t:R(10,12),tip:"挂在单杠上，不晃身体，屈膝把腿举到髋部高度再慢放",bw:1},
-    {n:"卷腹",en:"Crunch",t:R(12,15),tip:"下背贴地，用腹部把肩膀卷离地面，不要手抱头硬拉脖子",bw:1}]}
+    {n:"卷腹",en:"Crunch",t:R(12,15),tip:"下背贴地，用腹部把肩膀卷离地面，不要手抱头硬拉脖子",bw:1}]},
+  C1:{why:["腹直肌","补上训练 A/B 对腹部的直接刺激；脂肪减下来后腹部线条更明显"],v:[
+    {n:"器械卷腹",en:"Ab Crunch Machine",t:R2(12,15),tip:"背贴靠垫，用腹部把上身卷向膝盖，不要用手臂拉"},
+    {n:"卷腹",en:"Crunch",t:R2(12,15),tip:"下背贴地，用腹部把肩膀卷离地面，不要手抱头硬拉脖子",bw:1}]},
+  C2:{why:["下腹、核心","练下腹和骨盆控制，和卷腹互补"],v:[
+    {n:"悬垂举腿",en:"Hanging Leg Raise",t:R2(10,12),tip:"挂在单杠或罗马椅上，不晃身体，屈膝把腿举到髋部高度再慢放",bw:1},
+    {n:"死虫",en:"Dead Bug",t:R2(10,12),tip:"腰背贴地，对侧手脚同时慢慢伸直再收回，每侧算 1 次",bw:1}]},
+  C3:{why:["后肩、上背","改善圆肩驼背，平衡推胸推肩"],v:[
+    {n:"绳索面拉",en:"Cable Face Pull",t:R2(12,15),tip:"滑轮调到脸的高度，绳子拉向额头，手肘抬高往两侧打开，肩膀不耸"},
+    {n:"哑铃俯身飞鸟",en:"Dumbbell Reverse Fly",t:R2(12,15),tip:"俯身约 45 度，背部挺直，手肘微弯，用后肩把哑铃往两侧打开，用很轻的重量"}]},
+  C4:{why:["二头肌","手臂前侧，减脂后手臂线条更好看"],v:[
+    {n:"绳索弯举",en:"Cable Curl",t:R2(12,15),tip:"滑轮调到最低，手肘贴住身体两侧不动，只动前臂"},
+    {n:"哑铃弯举",en:"Dumbbell Curl",t:R2(12,15),tip:"手肘贴住身体两侧，不甩身体借力，慢慢放下"}]},
+  C5:{why:["三头肌","手臂后侧（蝴蝶袖的位置），也能帮助推的动作更有力"],v:[
+    {n:"绳索下压",en:"Cable Triceps Pushdown",t:R2(12,15),tip:"手肘固定在身体两侧，往下压到手臂伸直，回来时手肘不往前跑"},
+    {n:"哑铃颈后臂屈伸",en:"Overhead Dumbbell Triceps Extension",t:R2(12,15),tip:"双手托一个哑铃举过头，手肘朝前不外张，只动前臂往后放再伸直"}]},
+  C6:{why:["小腿","A/B 日没专门练小腿；小腿有力走路、爬坡更轻松"],v:[
+    {n:"站姿提踵",en:"Standing Calf Raise",t:R2(15,20),tip:"前脚掌踩在台阶边缘，脚跟慢慢放到最低再踮到最高，顶端停 1 秒；可以手拿哑铃加重"},
+    {n:"腿举机提踵",en:"Leg Press Calf Raise",t:R2(15,20),tip:"腿推到接近伸直，只用前脚掌踩踏板下缘，用小腿推起再慢放；膝盖不锁死"}]}
 };
 const DAY_A = () => ["A1","A2","A3","A4","A5"];
 const DAY_B = () => ["B1","B2","B3","B4","B5"];
+const DAY_C = () => ["C1","C2","C3","C4","C5","C6"];
 const PHASES = [
   {w:[1,2],s:"学动作，重量偏保守，宁轻勿变形",c:"坡度 8%，15 分钟",inc:"8",min:15},
   {w:[3,4],s:"按加重规则推进",c:"坡度 9-10%，15-20 分钟",inc:"9-10",min:15,max:20},
@@ -327,11 +347,13 @@ const PHASES = [
   {w:[7,8],s:"继续加重；第 8 周末评估",c:"坡度 10-12%，20 分钟",inc:"10-12",min:20}
 ];
 const phaseOf = w => PHASES[Math.min(3,Math.max(0,Math.floor((w-1)/2)))];
-/* warm-up: about 6 minutes; the moves depend on the day type */
+/* warm-up: about 7 minutes; the moves and ramp-up sets follow the day's first leg and first upper-body lift */
 const WARM = t => [
   {t:"跑步机或单车 3 分钟，速度逐渐加快，身体微微出汗即可。"},
-  {t:"3 个动态动作，每个 30 秒。",moves:t==="B"?["弓步转体","猫牛式","开合跳"]:["徒手深蹲","早安式体前屈","手臂画圈"]},
-  {t:"只给第 1 个力量动作做热身组：正式重量的一半 × 10 次，再用 3/4 重量 × 5 次（不计入正式组）。第 2 个动作开始直接做正式组。"}
+  {t:"3 个动态动作，每个 30 秒。",moves:t==="B"?["弓步转体","徒手臀桥","手臂画圈"]:["徒手深蹲","早安式体前屈","开合扩胸"]},
+  {t:t==="B"
+    ?"热身组（不计入正式组）：史密斯深蹲 正式重量的一半 × 10 次，再用 3/4 重量 × 5 次；器械推肩 一半重量 × 10 次。其余动作直接做正式组。"
+    :"热身组（不计入正式组）：腿举 正式重量的一半 × 10 次，再用 3/4 重量 × 5 次；器械推胸 一半重量 × 10 次。其余动作直接做正式组。"}
 ];
 const STRETCH = [["大腿前侧","股四头肌拉伸"],["大腿后侧","腘绳肌拉伸"],["臀部","4字拉伸 臀部"],["小腿","小腿拉伸"],["胸","胸部拉伸 门框"],["背阔","背阔肌拉伸"]];
 const DIET = ["每餐都有一份蛋白质：鸡蛋、鸡胸、鱼、瘦肉、豆腐、牛奶或酸奶。","每餐一半是蔬菜，主食保留但份量适中，优先糙米、燕麦、全麦面包。","饮料换成白水、无糖茶或黑咖啡；奶茶、汽水、果汁少喝。","零食、油炸、宵夜减少，外卖选少油少酱的做法。","训练后 1-2 小时内正常吃一餐，含蛋白质和主食。","每天走 8000 步左右，日常活动对减脂帮助很大，也不影响恢复。","每晚尽量睡够 7 小时，睡眠不足会让食欲变大、恢复变慢。"];
@@ -341,6 +363,10 @@ const VID = {
   "哑铃卧推":"dBDWXWS3x2E","器械推胸":"zf64TDh3-14","俯卧撑":"l_g5UFjqo3E",
   "高位下拉":"MLHU3Icw8mU","辅助引体向上":"2L_BErVeAe0","弹力带下拉":"OhquQspVpIs",
   "哑铃罗马尼亚硬拉":"5u_hQA-r4yk","杠铃罗马尼亚硬拉":"DL5LcplZB4c","龙门架绳索拉起":"VRDxdi2d-2c","山羊挺身/背伸":"h7c4wuYzcPc","45度山羊挺身":"h7c4wuYzcPc",
+  "单臂绳索下拉":"CqTVo28EGWE","器械卷腹":"_vkvKp7E_hg","器械划船":"oPnhHSy0Eww","史密斯臀推":"0VCeVzRxo2U",
+  "早安式体前屈":"8ivUt9iXMuA","开合扩胸":"X8mJfv0QE84","徒手臀桥":"Dyu61BOqNGo",
+  "绳索面拉":"wJZ3_qL7gho","哑铃俯身飞鸟":"CdivnPOYCJQ","绳索弯举":"zyDBStq4K0s","哑铃弯举":"2g4v5qv8ByM",
+  "绳索下压":"3fT7vFnFtUw","哑铃颈后臂屈伸":"v2UBjoN5VLw","站姿提踵":"aG4aVkwwNpk","腿举机提踵":"OMUvfMZOcSA",
   "平板支撑":"P86t7zCZQpI","死虫":"Afa89jCoKuw","跪姿平板支撑":"kFEH4VcK_hw",
   "哑铃箭步蹲":"xkVJwcwE_no","保加利亚分腿蹲":"9rZ-_8BLE0A",
   "坐姿哑铃推肩":"aDAtXz_hAmM","器械推肩":"mX2phX0ksXQ","站姿哑铃推举":"kiK7V9Wedec",
@@ -350,7 +376,7 @@ const VID = {
   "开合跳":"45V6yEOnr4A","原地高抬腿":"XHWF5lL-FCw","徒手深蹲":"bgVKhxKpqc4","弓步转体":"LXhbnSIvYLQ","手臂画圈":"-g91PZvVad0","猫牛式":"xosugVQ9uL4",
   "大腿前侧":"xq3ge79FZPQ","大腿后侧":"HN3DpT6eRvo","臀部":"v1d-HF_5iG0","小腿":"Mvs3PAtEc3g","胸":"CSq71Q1KFqw","背阔":"yH7YHn5r33g"
 };
-const VID_EN = new Set(["龙门架绳索拉起","手臂画圈"]);
+const VID_EN = new Set(["龙门架绳索拉起","手臂画圈","史密斯臀推","早安式体前屈","开合扩胸","腿举机提踵"]);
 const watch = n => VID[n] ? "https://www.youtube.com/watch?v="+VID[n] : null;
 /* STANDALONE is switched on by build-standalone.py: videos then play inside the page */
 const STANDALONE = false;
@@ -393,13 +419,16 @@ function baseType(date){
   return d===5?"C":"R";
 }
 function typeOf(date){ const o=S.override[date]; if(o) return o; const b=baseType(date); return (b==="pre"||b==="post")?"R":b; }
-function slotsOf(type,w){ return type==="A"?DAY_A():type==="B"?DAY_B():[]; }
+function slotsOf(type,w){ return type==="A"?DAY_A():type==="B"?DAY_B():type==="C"?DAY_C():[]; }
 function defaultDate(){ if(diff(S.start,TODAY)<0) return S.start; return TODAY; }
 
 /* ---------- day log helpers ---------- */
 function dayLog(date,create){ let d=S.days[date]; if(!d&&create){ d=S.days[date]={ex:{},warm:[],cardio:false,stretch:false}; } return d; }
 function slotLog(date,slot,create){ const d=dayLog(date,create); if(!d) return null; let s=d.ex[slot]; if(!s&&create){ s=d.ex[slot]={cur:0,by:{}}; } return s; }
-function curVar(date,slot){ const s=slotLog(date,slot,false), vs=SLOTS[slot].v; let i=Math.min(s&&Number.isInteger(s.cur)?s.cur:0,vs.length-1);
+function curVar(date,slot){ const s=slotLog(date,slot,false), vs=SLOTS[slot].v;
+  if(s&&s.pick){ const j=vs.findIndex(x=>x.n===s.pick); if(j>=0) return j; }  /* the move the user tapped wins */
+  let i=Math.min(s&&Number.isInteger(s.cur)?s.cur:0,vs.length-1);
+  /* older logs stored only an index, so keep showing the move that was actually logged if the list order changed */
   if(s&&s.by){ const has=n=>{ const e=s.by[n]; return !!(e&&e.done&&e.done.some(Boolean)); }; if(!has(vs[i].n)){ const j=vs.findIndex(x=>has(x.n)); if(j>=0) i=j; } }
   return i; }
 function lastEntry(name,before){
@@ -411,22 +440,26 @@ function entryFor(date,slot,vi,create){
   const v=SLOTS[slot].v[vi]; const s=slotLog(date,slot,create); if(!s) return null;
   let e=s.by[v.n];
   if(!e&&create){ const last=lastEntry(v.n,date);
-    e=s.by[v.n]={w:last&&last.w!=null?last.w:null,reps:last&&Array.isArray(last.reps)?last.reps.slice(0,3):[v.t.min,v.t.min,v.t.min],done:[false,false,false]}; }
+    e=s.by[v.n]=freshEntry(v,last); }
   return e;
 }
 function previewEntry(date,slot,vi){
   const e=entryFor(date,slot,vi,false); if(e) return e;
   const v=SLOTS[slot].v[vi]; const last=lastEntry(v.n,date);
-  return {w:last&&last.w!=null?last.w:null,reps:last&&Array.isArray(last.reps)?last.reps.slice(0,3):[v.t.min,v.t.min,v.t.min],done:[false,false,false]};
+  return freshEntry(v,last);
+}
+function freshEntry(v,last){
+  const n=v.t.sets, reps=rng(n).map(i=>last&&Array.isArray(last.reps)&&Number.isFinite(last.reps[i])?last.reps[i]:v.t.min);
+  return {w:last&&last.w!=null?last.w:null,reps,done:rng(n).map(()=>false)};
 }
 function needsUp(name,t,before){
   if(t.unit!=="次") return null; const l=lastEntry(name,before); if(!l) return null;
-  if(l.done.length===3&&l.done.every(Boolean)&&l.reps.every(r=>r>=t.max)) return l; return null;
+  if(l.done.length===t.sets&&l.done.every(Boolean)&&l.reps.every(r=>r>=t.max)) return l; return null;
 }
 function dayProgress(date){
   const t=typeOf(date), w=weekOf(date), sl=slotsOf(t,w); if(!sl.length) return null;
-  let done=0; for(const s of sl){ const e=entryFor(date,s,curVar(date,s),false); if(e) done+=e.done.filter(Boolean).length; }
-  return {done,total:sl.length*3};
+  let done=0,total=0; for(const s of sl){ const vi=curVar(date,s), e=entryFor(date,s,vi,false); total+=SLOTS[s].v[vi].t.sets; if(e) done+=e.done.filter(Boolean).length; }
+  return {done,total};
 }
 
 /* ---------- persistence ---------- */
@@ -506,6 +539,7 @@ function spark(vals,w,h){
     <path d="${d}" fill="none" stroke="var(--plate-ok)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="3" fill="var(--plate-ok)"/></svg>`;
 }
+const rng = n => Array.from({length:n},(_,i)=>i);
 const fmtT = t => t.min===t.max? `${t.sets}×${t.min}` : `${t.sets}×${t.min}-${t.max}`;
 const unitSuffix = u => u==="次"?"":u;
 
@@ -538,7 +572,7 @@ function renderToday(){
   }
   if(base==="post") h+=`<div class="note" style="margin-top:16px"><b>8 周计划已结束。</b>到「指南与记录」量腰围、看体重和各动作的进步；要再来一轮，在设置里改开始日期。</div>`;
   const rel = date===TODAY?"今天":diff(TODAY,date)===1?"明天":diff(TODAY,date)===-1?"昨天":"";
-  const sub = t==="A"||t==="B" ? "力量 5 个动作 × 3 组，加有氧，约 60-75 分钟" : t==="C" ? `可选：有氧 30-40 分钟，没空就跳过` : "让肌肉恢复。可以散步，正常吃饭，睡够 7 小时";
+  const sub = t==="A"||t==="B" ? "力量 5 个动作 × 3 组，加有氧，约 60-75 分钟" : t==="C" ? `可选：有氧 25-30 分钟 + 小肌群和核心约 15 分钟，累了只做有氧` : "让肌肉恢复。可以散步，正常吃饭，睡够 7 小时";
   const p=dayProgress(date);
   h+=`<section class="hero">
     <div class="hero-meta">${base==="pre"||base==="post"?"":"第 "+w+" 周　"}${wdName(date)} ${md(date)}${rel?"　"+rel:""}</div>
@@ -552,7 +586,7 @@ function renderToday(){
 
   if(t==="A"||t==="B"){
     const dl=dayLog(date,false)||{warm:[]};
-    h+=`<section class="sec"><div class="sec-h"><span class="step">1</span><h2>热身</h2><span class="dur">6 分钟</span></div>`;
+    h+=`<section class="sec"><div class="sec-h"><span class="step">1</span><h2>热身</h2><span class="dur">7 分钟</span></div>`;
     WARM(t).forEach((x,i)=>{ const on=!!(dl.warm&&dl.warm[i]);
       h+=`<div class="check"><button class="box" data-act="warm" data-v="${i}" aria-pressed="${on}" aria-label="完成第 ${i+1} 项"></button><div><p>${x.t}</p>${x.moves?`<div class="moves">${x.moves.map(m=>vbtn(m,"mv",ico.play+m,yt(m+" 动作教学"))).join("")}</div>`:""}</div></div>`; });
     h+=`</section>`;
@@ -564,10 +598,14 @@ function renderToday(){
     h+=stretchHTML(date,4);
   } else if(t==="C"){
     h+=cardioHTML(date,ph,1,true);
-    h+=stretchHTML(date,2);
+    h+=`<section class="sec"><div class="sec-h"><span class="step">2</span><h2>小肌群和核心</h2><span class="dur">15 分钟</span></div>
+      <p class="sec-sub">可选。每个动作 2 组 × 12-15 次，组间休息 45 秒；不做到力竭，最后留 2-3 次余力，以免影响第二天的力量训练。累了或腿还很酸就跳过。</p>`;
+    slotsOf(t,w).forEach((s,i)=>{ h+=cardHTML(date,s,i+1); });
+    h+=`</section>`;
+    h+=stretchHTML(date,3);
   } else {
     let nx=null; for(let i=1;i<=7;i++){ const d=addDays(date,i); const tt=typeOf(d); if(tt==="A"||tt==="B"){ nx=[d,tt]; break; } }
-    h+=`<section class="sec"><div class="restcard"><p><b>今天不练。</b></p>${nx?`<p class="sec-sub">下次训练：${wdName(nx[0])} ${md(nx[0])}，${TYPE_NAME[nx[1]]}</p>`:""}<p class="sec-sub">每天走够 8000 步左右。每周同一天早上空腹称体重，记在「指南与记录」里。</p></div></section>`;
+    h+=`<section class="sec"><div class="restcard"><p><b>今天不练。</b></p>${nx?`<p class="sec-sub">下次训练：${wdName(nx[0])} ${md(nx[0])}，${TYPE_NAME[nx[1]]}</p>`:""}<p class="sec-sub">每天走够 8000 步左右。想多动一点，可以在上面「今天改练」点「爬坡」做 C 日。每周同一天早上空腹称体重，记在「指南与记录」里。</p></div></section>`;
   }
   return h;
 }
@@ -577,14 +615,15 @@ function cardHTML(date,slot,no){
   const up=needsUp(v.n,v.t,date);
   const last=lastEntry(v.n,date);
   const unit=v.t.unit;
-  let h=`<article class="ex${done===3?" done":""}" id="card-${slot}">
+  const n=v.t.sets;
+  let h=`<article class="ex${done>=n?" done":""}" id="card-${slot}">
     <button class="ex-head" data-act="toggle" data-v="${slot}" aria-expanded="${open}">
       <span class="ex-no">${no}</span>
       <span class="ex-title"><b>${v.n}</b><small>${v.en}${vi>0?"　替代动作":""}</small></span>
       <span class="ex-right"><span class="ex-target">${fmtT(v.t)}${unit!=="次"?`<small style="font-size:14px"> ${unit}</small>`:""}</span>
-      <span class="dots">${[0,1,2].map(i=>`<i class="${e.done[i]?"on":""}"></i>`).join("")}</span></span>
+      <span class="dots">${rng(n).map(i=>`<i class="${e.done[i]?"on":""}"></i>`).join("")}</span></span>
     </button>`;
-  if(up) h+=`<div class="up">该加重了：上次 ${up.w!=null?up.w+" kg ":""}3 组都做满 ${v.t.max} 次。哑铃 +1-2 kg，器械 +1 格，次数回到 10。</div>`;
+  if(up) h+=`<div class="up">该加重了：上次 ${up.w!=null?up.w+" kg ":""}${n} 组都做满 ${v.t.max} 次。哑铃 +1-2 kg，器械 +1 格，次数回到 ${v.t.min}。</div>`;
   if(open){
     h+=`<div class="ex-body">
       <div class="vars">${S0.v.map((x,i)=>`<button class="chip" data-act="var" data-slot="${slot}" data-v="${i}" aria-pressed="${i===vi}"><span>${i===0?"主":"替代 "+i}</span>${x.n}</button>`).join("")}</div>
@@ -605,7 +644,7 @@ function cardHTML(date,slot,no){
       h+=`<div class="wrow"><span class="last" style="margin-left:0">上次 ${last.reps.join(" / ")} ${unit}（${md(last.date)}）</span></div>`;
     }
     const stepV = unit==="次"?1:5;
-    h+=`<div class="sets">${[0,1,2].map(i=>`<div class="set"><span class="sl">第 ${i+1} 组${unitSuffix(unit)?"（"+unit+"）":""}</span>
+    h+=`<div class="sets" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${rng(n).map(i=>`<div class="set"><span class="sl">第 ${i+1} 组${unitSuffix(unit)?"（"+unit+"）":""}</span>
         <span class="sv"><button data-act="rep" data-slot="${slot}" data-i="${i}" data-v="-${stepV}" aria-label="减少">−</button><b>${e.reps[i]}</b><button data-act="rep" data-slot="${slot}" data-i="${i}" data-v="${stepV}" aria-label="增加">+</button></span>
         <button class="go" data-act="set" data-slot="${slot}" data-i="${i}" aria-pressed="${!!e.done[i]}">${e.done[i]?"已完成":"完成"}</button></div>`).join("")}</div>
       </div></div>`;
@@ -614,13 +653,13 @@ function cardHTML(date,slot,no){
 }
 function cardioHTML(date,ph,stepNo,long){
   const dl=dayLog(date,false)||{}; const on=!!dl.cardio;
-  const mins= long? "30-40" : (ph.max?`${ph.min}-${ph.max}`:`${ph.min}`);
-  const tmin= long? 30 : ph.min;
+  const mins= long? "25-30" : (ph.max?`${ph.min}-${ph.max}`:`${ph.min}`);
+  const tmin= long? 25 : ph.min;
   return `<section class="sec"><div class="sec-h"><span class="step">${stepNo}</span><h2>爬坡快走</h2><span class="dur">${mins} 分钟</span></div>
     <div class="cardio">
       <div class="cnums"><div class="cn"><b class="num">${ph.inc}%</b><span>坡度</span></div><div class="cn"><b class="num">4.5-5</b><span>速度 km/h</span></div><div class="cn"><b class="num">${mins}</b><span>分钟</span></div></div>
       <p>强度以“会喘但能说完整句子”为准。不扶扶手，扶着会大幅降低消耗。</p>
-      <p class="sec-sub">${long?"跑步机、单车、椭圆机任选，时长一样。":"跑步机被占就换单车或椭圆机，时长一样。"}</p>
+      <p class="sec-sub">${long?"前 3 分钟用 3-5% 低坡度走当热身，再调到目标坡度。跑步机、单车、椭圆机任选，时长一样。":"跑步机被占就换单车或椭圆机，时长一样。"}</p>
       <div class="row2"><button class="btn pri" data-act="timer" data-v="${tmin*60}" data-l="爬坡快走 ${tmin} 分钟">开始 ${tmin} 分钟计时</button>
       <button class="btn" data-act="cardio" aria-pressed="${on}">${on?"已完成爬坡":"标记完成"}</button></div>
     </div></section>`;
@@ -678,7 +717,7 @@ function renderGuide(){
 
   h+=`<section class="g-sec"><h2>设置</h2><div class="card" style="display:grid;gap:12px">
     <div class="set-row"><label for="start-date" style="font-size:14px">第 1 周开始日期</label><input class="field" type="date" id="start-date" value="${S.start}" data-act="start"></div>
-    <p class="sec-sub">训练日按这个日期排：每周第 1、3、5 天力量，第 6 天可选爬坡。单数周 A-B-A，双数周 B-A-B。</p>
+    <p class="sec-sub">训练日按这个日期排：每周第 1、3、5 天力量，第 6 天可选 C 日（有氧 + 小肌群）。单数周 A-B-A，双数周 B-A-B。C 日也可以放在两次力量之间的休息日（如周二），在「今天改练」点「爬坡」即可。</p>
     <p id="sync"></p>
     ${STANDALONE?`<div class="backup"><button class="btn" data-act="export">导出备份</button><label class="btn" for="import-file">导入备份</label><input type="file" id="import-file" accept="application/json,.json" data-act="import" hidden></div><p class="sec-sub" id="backup-msg">记录只存在这台手机的浏览器里。清除浏览器数据或换手机前，先导出备份。</p>`:""}
     </div></section>`;
@@ -745,12 +784,13 @@ document.addEventListener("click",ev=>{
     case "override": if(v===""||v===baseType(date)) delete S.override[date]; else S.override[date]=v; save(); render(); break;
     case "warm": { const d=dayLog(date,true); d.warm=d.warm||[]; d.warm[Number(v)]=!d.warm[Number(v)]; save(); b.setAttribute("aria-pressed",!!d.warm[Number(v)]); break; }
     case "toggle": UI.open.has(v)?UI.open.delete(v):UI.open.add(v); rerenderCard(v); break;
-    case "var": { const s=slotLog(date,slot,true); s.cur=Number(v); save(); rerenderCard(slot); break; }
+    case "var": { const s=slotLog(date,slot,true); s.cur=Number(v); s.pick=SLOTS[slot].v[Number(v)].n; save(); rerenderCard(slot); break; }
     case "w": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true); e.w=Math.max(0,Math.round(((e.w||0)+Number(v))*2)/2); save(); rerenderCard(slot); break; }
     case "rep": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.reps[i]=Math.max(0,e.reps[i]+Number(v)); save(); rerenderCard(slot); break; }
     case "set": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.done[i]=!e.done[i]; save(); rerenderCard(slot);
-      if(e.done[i]&&S.rest>0&&!e.done.every(Boolean)) startTimer(S.rest,"组间休息　"+SLOTS[slot].v[vi].n+" 第 "+(e.done.filter(Boolean).length+1)+" 组");
-      else if(e.done[i]&&S.rest>0&&e.done.every(Boolean)) startTimer(S.rest,"休息后做下一个动作");
+      const rest=slot[0]==="C"?Math.min(45,S.rest):S.rest;
+      if(e.done[i]&&S.rest>0&&!e.done.every(Boolean)) startTimer(rest,"组间休息　"+SLOTS[slot].v[vi].n+" 第 "+(e.done.filter(Boolean).length+1)+" 组");
+      else if(e.done[i]&&S.rest>0&&e.done.every(Boolean)) startTimer(rest,"休息后做下一个动作");
       break; }
     case "cardio": { const d=dayLog(date,true); d.cardio=!d.cardio; save(); render(); break; }
     case "stretch": { const d=dayLog(date,true); d.stretch=!d.stretch; save(); render(); break; }

@@ -60,6 +60,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .pip.A{background:var(--plate-a)} .pip.B{background:var(--plate-b)} .pip.C{border:2px solid var(--plate-c)} .pip.R{border:2px solid var(--line)}
 .pip.full::after{content:"✓"} .pip.C.full{background:var(--plate-c)}
 .pip.part{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--plate-ok)}
+.pip.miss{background:none;border:2px solid var(--plate-a)} .pip.B.miss{border-color:var(--plate-b)}
 
 /* hero */
 .hero{display:grid;gap:12px;padding-block:22px 8px}
@@ -76,6 +77,14 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .chip[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,var(--surface))}
 .note{background:var(--surface);border-radius:var(--r-card);padding:12px 14px;font-size:14px;color:var(--muted)}
 .note b{color:var(--fg)}
+.note p,.alert p{margin:0}
+.note .row2,.alert .btn{margin-top:10px}
+.note .btn{min-height:44px;padding:0 14px;color:var(--fg)}
+.note .btn.pri{color:var(--bg)}
+#main>.note{margin-top:16px}
+.card .note{background:var(--bg)}
+.alert{background:var(--surface);border:1.5px solid var(--plate-a);border-radius:var(--r-card);padding:10px 14px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
 
 /* sections */
 .sec{display:grid;gap:10px;padding-top:26px}
@@ -167,7 +176,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .restcard p{margin:0}
 
 /* guide */
-.g-sec{display:grid;gap:10px;padding-top:26px}
+.g-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-top:26px}
 .g-sec h2{font-size:19px}
 .card{background:var(--surface);border-radius:var(--r-card);padding:14px}
 .card p{margin:0}
@@ -188,16 +197,18 @@ tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--plate-c)}
 .empty{color:var(--muted);font-size:14px;margin:0}
 .bw{display:grid;gap:12px}
 .bw-in{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.field{height:46px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 10px;font-size:16px;font-family:var(--font-body);min-width:0}
+.field{box-sizing:border-box;height:46px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 10px;font-size:16px;font-family:var(--font-body);min-width:0}
 .field.n{width:96px;font-family:var(--font-num);font-size:22px}
 .bw-chart{width:100%;height:120px;display:block}
 .bw-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 .bw-pt{flex:0 0 auto;background:var(--bg);border-radius:var(--r-ctl);padding:6px 10px;display:grid;font-size:12px;color:var(--muted)}
 .bw-pt b{font-family:var(--font-num);font-size:20px;color:var(--fg)}
-.waist{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
-.waist label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
-.waist .field{width:100%}
-.diff{font-family:var(--font-num);font-size:26px;font-weight:700;color:var(--plate-ok);padding-bottom:6px}
+.bw-chart text{font-family:var(--font-num);fill:var(--muted)}
+.bw-pt small{font-size:12px}
+.sum{font-size:15px}
+.sum b{font-family:var(--font-num);font-size:24px;line-height:1}
+.msg{font-size:14px;color:var(--plate-c)}
+.msg:empty{display:none}
 ul.diet{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
 .set-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sync{font-size:13px;color:var(--muted)}
@@ -243,6 +254,7 @@ ul.diet{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
     <span class="spacer"></span>
     <button class="wake" id="wake" data-act="wake" aria-pressed="false">屏幕常亮</button>
   </div>
+  <div class="alert" id="alert" role="alert" hidden></div>
   <div class="weeks" id="weeks"></div>
   <div class="days" id="days"></div>
 </div></div>
@@ -408,16 +420,38 @@ const diff = (a,b) => Math.round((Date.UTC(...ymd(b))-Date.UTC(...ymd(a)))/864e5
 const ymd = s => { const [y,m,d]=s.split("-").map(Number); return [y,m-1,d]; };
 const md = s => { const d=parse(s); return (d.getMonth()+1)+"/"+d.getDate(); };
 const wdName = s => "周"+WD[parse(s).getDay()];
-const TODAY = iso(new Date());
+const isDate = s => typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(parse(s))===s;
+let TODAY = iso(new Date());  /* kept current by refresh() */
 
 /* ---------- state ---------- */
 const LS_KEY = "fatloss8w.v1";
-let S = blank();
-function blank(){ return {v:1,start:DEFAULT_START,rest:90,days:{},body:[],waist:{},override:{}}; }
-function normalize(o){ const b=blank(); if(!o||typeof o!=="object") return b;
-  return migrate({v:1,start:/^\d{4}-\d{2}-\d{2}$/.test(o.start)?o.start:b.start,rest:[0,60,90].includes(o.rest)?o.rest:90,
-    days:o.days&&typeof o.days==="object"?o.days:{},body:Array.isArray(o.body)?o.body:[],waist:o.waist&&typeof o.waist==="object"?o.waist:{},
-    override:o.override&&typeof o.override==="object"?o.override:{}}); }
+const UI = {view:"today",date:null,auto:null,open:new Set(),sync:"local",alert:null,undo:null,msg:""};
+let S = blank(), PLAN = null, lastRaw = null;  /* PLAN: schedule worked out from S; lastRaw: stored text this page last read or wrote */
+function blank(){ return {v:1,start:DEFAULT_START,rest:90,days:{},body:[],waist:[],override:{},weeks:{},backup:null}; }
+const obj = x => x&&typeof x==="object"&&!Array.isArray(x)?x:{};
+const num = x => typeof x==="number"&&isFinite(x);
+/* stored data, a backup or a synced copy can be old, partial or damaged: keep what can be read, so one bad day never blanks the page */
+function normalize(o){
+  o=obj(o); const b=blank(), start=isDate(o.start)?o.start:b.start, days={}, override={}, weeks={};
+  for(const d in obj(o.days)) if(isDate(d)) days[d]=cleanDay(o.days[d]);
+  for(const d in obj(o.override)) if(isDate(d)&&["A","B","C","R"].includes(o.override[d])) override[d]=o.override[d];
+  for(const d in obj(o.weeks)) if(isDate(d)&&["on","off"].includes(o.weeks[d])) weeks[d]=o.weeks[d];
+  return migrate({v:1,start,rest:[0,60,90].includes(o.rest)?o.rest:90,days,body:cleanList(o.body,"kg"),
+    waist:Array.isArray(o.waist)?cleanList(o.waist,"cm"):oldWaist(obj(o.waist),start),override,weeks,backup:isDate(o.backup)?o.backup:null});
+}
+function cleanDay(o){
+  o=obj(o); const ex={}, src=obj(o.ex);
+  for(const k in src){ const sl=obj(src[k]), by={}, moves=obj(sl.by);
+    for(const n in moves){ const e=obj(moves[n]); if(/[<>&"]/.test(n)||!Array.isArray(e.reps)||!Array.isArray(e.done)) continue;
+      by[n]={w:num(e.w)&&e.w>=0?e.w:null,reps:e.reps.map(r=>num(r)?r:0),done:e.done.map(Boolean)}; }
+    ex[k]={cur:Number.isInteger(sl.cur)?sl.cur:0,by}; if(typeof sl.pick==="string") ex[k].pick=sl.pick; }
+  const d={ex,warm:Array.isArray(o.warm)?o.warm.map(Boolean):[],cardio:!!o.cardio,stretch:!!o.stretch}; if(num(o.at)) d.at=o.at;
+  return d;
+}
+/* one reading per date, in date order; the later one in the list wins */
+function cleanList(a,unit){ const m={}; if(Array.isArray(a)) for(const x of a) if(x&&isDate(x.d)&&num(x[unit])&&x[unit]>0) m[x.d]=x[unit]; return Object.keys(m).sort().map(d=>({d,[unit]:m[d]})); }
+/* the first version had two waist boxes, week 1 and week 8 */
+const oldWaist = (w,start) => cleanList([{d:start,cm:w.w1},{d:addDays(start,49),cm:w.w8}],"cm");
 /* fold renamed slots and moves into the current ones, so older logs stay visible and keep their history */
 function migrate(st){
   for(const d in st.days){ const ex=st.days[d]&&st.days[d].ex; if(!ex||typeof ex!=="object") continue;
@@ -432,25 +466,72 @@ function migrate(st){
         if(sl.pick===o) sl.pick=n; } } }
   return st;
 }
-try{ const raw=localStorage.getItem(LS_KEY); if(raw) S=normalize(JSON.parse(raw)); }catch(e){}
-
-const UI = {view:"today",date:null,open:new Set(),sync:"local"};
-
-/* ---------- schedule ---------- */
-function weekOf(date){ return Math.floor(diff(S.start,date)/7)+1; }
-function baseType(date){
-  const off=diff(S.start,date); if(off<0) return "pre";
-  const w=Math.floor(off/7)+1, d=off%7; if(w>8) return "post";
-  const i=[0,2,4].indexOf(d);
-  if(i>=0) return (w%2? ["A","B","A"] : ["B","A","B"])[i];
-  return d===5?"C":"R";
+/* the only copy of the log is in this browser: before the format changes, or when it cannot be read, put the original text aside */
+(function load(){
+  try{ localStorage.setItem(LS_KEY+".try","1"); localStorage.removeItem(LS_KEY+".try"); }catch(e){ UI.alert="full"; }
+  let raw=null, o=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){} if(raw===null) return;
+  try{ o=JSON.parse(raw); }catch(e){} const bad=!o||typeof o!=="object"; if(bad) UI.alert="bad";
+  if(bad||!o.weeks) try{ localStorage.setItem(LS_KEY+(bad?".bad":".old"),raw); }catch(e){}
+  S=normalize(o); lastRaw=raw;
+})();
+/* what is stored now, if this page did not write it itself */
+function fromElsewhere(){ const raw=localStorage.getItem(LS_KEY); if(!raw||raw===lastRaw) return null; try{ const o=JSON.parse(raw); lastRaw=raw; return normalize(o); }catch(e){ return null; } }
+const hasLog = d => d.cardio||d.stretch||d.warm.some(Boolean)||Object.values(d.ex).some(s=>Object.keys(s.by).length>0);
+/* adds what b has and a lacks, and removes nothing; on the same day the move with more sets done is kept */
+function merge(a,b){
+  const sets=e=>e.done.filter(Boolean).length, days={...b.days,...a.days};
+  for(const d in b.days) if(a.days[d]){ const x=a.days[d], y=b.days[d], ex={...x.ex,...y.ex,...x.ex};
+    for(const k in y.ex) if(x.ex[k]){ const p=x.ex[k].by, q=y.ex[k].by, by={...p,...q,...p}; for(const n in q) if(p[n]&&sets(q[n])>sets(p[n])) by[n]=q[n]; ex[k]={...x.ex[k],by}; }
+    days[d]={...x,ex,warm:rng(Math.max(x.warm.length,y.warm.length)).map(i=>!!(x.warm[i]||y.warm[i])),cardio:x.cardio||y.cardio,stretch:x.stretch||y.stretch}; }
+  return {...a,days,body:cleanList([...b.body,...a.body],"kg"),waist:cleanList([...b.waist,...a.waist],"cm"),override:{...b.override,...a.override},weeks:{...b.weeks,...a.weeks}};
 }
-function typeOf(date){ const o=S.override[date]; if(o) return o; const b=baseType(date); return (b==="pre"||b==="post")?"R":b; }
+
+/* ---------- schedule ----------
+   Weeks run from S.start: strength on days 1, 3 and 5, optional C on day 6, day 7 free. A and B take turns, so a missed set is
+   not skipped: it moves to the next day that leaves a day between strength days, and the rest follows.
+   A week the user marked "off" (not trained at all) does not count towards the 8; "on" means trained but not written down. */
+const daysOf = ws => rng(7).map(i=>addDays(ws,i));
+const weekStart = date => addDays(S.start,Math.floor(diff(S.start,date)/7)*7);
+const plan = () => PLAN||(PLAN=buildPlan());
+const dayOf = date => plan().day[date]||null;
+function setsDone(date){ const n={A:0,B:0,C:0}, d=S.days[date]; if(d) for(const k in d.ex) for(const m in d.ex[k].by) n[k[0]]+=d.ex[k].by[m].done.filter(Boolean).length; return n; }
+/* the strength set really done that day, going by the sets marked done */
+function trained(date){ const n=setsDone(date), o=S.override[date]; return (o==="A"||o==="B")&&n[o]?o:n.A||n.B?(n.B>n.A?"B":"A"):null; }
+function buildPlan(){
+  const P={day:{},weeks:[],ask:null,end:null}; let w=0, turn="A", last=null, missed=[];
+  const did=(d,t)=>{ turn=t==="A"?"B":"A"; last=d; missed=[]; };
+  Object.keys(S.days).sort().forEach(d=>{ const t=d<S.start?trained(d):null; if(t) did(d,t); });  /* an earlier round decides whose turn it is */
+  for(let ws=S.start; w<8; ws=addDays(ws,7)){
+    const ds=daysOf(ws), any=ds.some(trained), mark=S.weeks[ws], off=mark==="off"&&!any; let due=0, done=0;
+    if(off) missed=[]; else w++;
+    if(!any&&!mark&&!P.ask&&ds[6]<TODAY) P.ask=ws;
+    P.weeks.push({ws,w:off?0:w}); P.end=ds[6];
+    ds.forEach((d,i)=>{
+      const set=trained(d), past=d<TODAY, fixed=i===0||i===2||i===4;
+      const train=!off&&done<3&&(!last||diff(last,d)>1)&&(fixed||(!past&&i<6&&due>done));
+      const auto=set||(setsDone(d).C?"C":train?turn:i===5&&!off?"C":"R"), t=S.override[d]||auto, strength=t==="A"||t==="B";
+      const p=P.day[d]={auto,w:off?0:w,n:Math.max(1,w),miss:false,owed:d===TODAY?missed.filter(x=>diff(x,d)<=7):[]};
+      const s=set||(strength&&(!past||mark==="on")?t:null);  /* done, or counted on for the days after it */
+      if(s){ did(d,s); done++; } else if(train&&strength){ p.miss=true; missed.push(d); }
+      if(fixed) due++;
+    });
+  }
+  return P;
+}
+/* 1-8; 0 before the start and in a week that does not count; 9 once the plan is over */
+function weekOf(date){ const p=dayOf(date); return p?p.w:date<S.start?0:9; }
+function autoType(date){ const p=dayOf(date); return p?p.auto:trained(date)||(setsDone(date).C?"C":"R"); }
+function typeOf(date){ return S.override[date]||autoType(date); }
 function slotsOf(type){ return type==="A"?DAY_A():type==="B"?DAY_B():type==="C"?DAY_C():[]; }
-function defaultDate(){ if(diff(S.start,TODAY)<0) return S.start; return TODAY; }
+/* the day to open: today, except that a workout running past midnight stays on the day it began */
+function defaultDate(){
+  if(TODAY<S.start) return S.start;
+  const y=addDays(TODAY,-1), d=S.days[y];
+  return d&&d.at&&new Date().getHours()<4&&Date.now()-d.at<3*36e5?y:TODAY;
+}
 
 /* ---------- day log helpers ---------- */
-function dayLog(date,create){ let d=S.days[date]; if(!d&&create){ d=S.days[date]={ex:{},warm:[],cardio:false,stretch:false}; } return d; }
+function dayLog(date,create){ let d=S.days[date]; if(create){ if(!d) d=S.days[date]={ex:{},warm:[],cardio:false,stretch:false}; d.at=Date.now(); } return d; }
 function slotLog(date,slot,create){ const d=dayLog(date,create); if(!d) return null; let s=d.ex[slot]; if(!s&&create){ s=d.ex[slot]={cur:0,by:{}}; } return s; }
 function varsOf(date,slot){
   const s=slotLog(date,slot,false), vs=SLOTS[slot].v, old=RETIRED[slot]||[];
@@ -496,11 +577,34 @@ function dayProgress(date){
 }
 
 /* ---------- persistence ---------- */
-let db=null, ref=null, wTimer=null, writing=false, queued=false, dirty=false;
+let db=null, ref=null, wTimer=null, writing=false, queued=false, dirty=false, asked=false;
 function save(){
-  try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){}
+  PLAN=null; UI.undo=null;
+  try{
+    const st=fromElsewhere(); if(st) S=merge(S,st);  /* another tab saved in the meantime */
+    const raw=JSON.stringify(S); localStorage.setItem(LS_KEY,raw); lastRaw=raw; if(UI.alert==="full") setAlert(null);
+  }catch(e){ if(!ref) setAlert("full"); }
+  if(!asked){ asked=true; try{ navigator.storage.persist().catch(()=>{}); }catch(e){} }
   if(ref){ dirty=true; clearTimeout(wTimer); wTimer=setTimeout(flush,700); }
 }
+const ALERT = {
+  full:"<b>这个浏览器现在不能保存记录。</b>可能是空间满了，或者开着无痕模式。已经填的内容只在这个页面里，关掉之前先导出备份。",
+  bad:"<b>以前的记录打不开了。</b>原来的内容已经另外留着，没有删掉。先不要清除浏览器数据。"};
+function setAlert(k){ UI.alert=k; renderAlert(); }
+function renderAlert(){ const el=document.getElementById("alert"); el.hidden=!UI.alert; el.innerHTML=UI.alert?`<p>${ALERT[UI.alert]}</p>${UI.alert==="full"&&STANDALONE?`<button class="btn" data-act="export">导出备份</button>`:""}`:""; }
+/* a page left open must not keep an old day or old records: look again on return, and once a minute */
+const typing = () => !!document.activeElement&&document.activeElement.tagName==="INPUT";
+function refresh(){
+  let changed=false;
+  try{ const st=UI.alert==="full"?null:fromElsewhere(); if(st){ S=st; PLAN=null; UI.undo=null; changed=true; } }catch(e){}
+  const now=iso(new Date()); if(now!==TODAY){ TODAY=now; PLAN=null; changed=true; }
+  const d=defaultDate(); if(d!==UI.auto){ if(UI.date===UI.auto){ UI.date=d; UI.open.clear(); window.scrollTo(0,0); } UI.auto=d; changed=true; }
+  if(changed) render();
+}
+const refreshIdle = () => { if(!typing()) refresh(); };
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") refresh(); else if(typing()) document.activeElement.blur(); });  /* blur saves a number still being typed */
+window.addEventListener("pageshow",refresh); window.addEventListener("focus",refresh);
+window.addEventListener("storage",refreshIdle); setInterval(refreshIdle,60000);
 async function flush(){
   if(!ref) return; if(writing){ queued=true; return; }
   writing=true; dirty=false;
@@ -509,7 +613,7 @@ async function flush(){
   writing=false; if(queued){ queued=false; flush(); }
 }
 function setSync(s){ UI.sync=s; const el=document.getElementById("sync"); if(el) renderSync(el); }
-function renderSync(el){ el.className="sync "+(UI.sync==="ok"?"ok":"local"); el.textContent=UI.sync==="ok"?"已同步到你的 Claude 账号，手机和电脑都能看到":"目前只保存在这台设备的浏览器里"; }
+function renderSync(el){ el.className="sync "+(UI.sync==="ok"?"ok":"local"); el.textContent=UI.sync==="ok"?"已同步到你的 Claude 账号，手机和电脑都能看到":UI.alert==="full"?"现在存不了记录，先导出备份":"目前只保存在这台设备的浏览器里"; }
 function openSheet(name){
   const id=VID[name]; if(!id) return;
   document.getElementById("sheet-title").textContent=name+(VID_EN.has(name)?"（英文）":"");
@@ -537,11 +641,31 @@ function closeSheet(){ document.getElementById("player").replaceChildren(); docu
       first=false; if(!snap.metadata.fromCache) setSync("ok");
       if(dirty||writing) return;
       const remote=normalize(snap.data()); if(JSON.stringify(remote)===JSON.stringify(S)) return;
-      S=remote; try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){}
+      S=remote; PLAN=null; try{ lastRaw=JSON.stringify(S); localStorage.setItem(LS_KEY,lastRaw); }catch(e){}
       render();
     },()=>setSync("local"));
   }catch(e){ setSync("local"); }
 })();
+
+/* ---------- backup ---------- */
+function exportBackup(){
+  S.backup=TODAY; save(); const name="减脂计划备份-"+TODAY+".json", a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"})); a.download=name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  UI.msg="已导出 "+name+"，存到手机文件里。"; render();
+}
+/* an import only adds; an empty device takes over the backup's settings too */
+function importBackup(text){
+  let o=null; try{ o=JSON.parse(text); }catch(e){}
+  if(!o||!(Array.isArray(o.body)||(o.days&&typeof o.days==="object"))){ UI.msg="这个文件不是本页面导出的备份，没有导入。"; render(); return; }
+  const was=JSON.stringify(S), b=normalize(o), used=Object.values(S.days).some(hasLog)||S.body.length||S.waist.length;
+  const old=S; S=used?merge(S,b):b;
+  const n=Object.keys(S.days).filter(d=>hasLog(S.days[d])&&JSON.stringify(S.days[d])!==JSON.stringify(old.days[d])).length, kg=S.body.length-old.body.length, cm=S.waist.length-old.waist.length;
+  UI.date=null; save(); UI.undo=was;
+  UI.msg=n||kg||cm?`已导入 ${n} 天训练、${kg} 次体重、${cm} 次腰围。这里原来的记录都还在。`:"备份里没有这里缺的记录，没有改动。"; render();
+}
+/* days recorded since the last export: a reminder from the third one, at most once a week */
+function notBackedUp(){ const b=S.backup, n=Object.keys(S.days).filter(d=>hasLog(S.days[d])&&(!b||d>b)).length; return n>=3&&(!b||diff(b,TODAY)>=7)?n:0; }
 
 /* ---------- small renderers ---------- */
 const ico = {
@@ -578,42 +702,51 @@ const unitSuffix = u => u==="次"?"":u;
 
 /* ---------- top bar ---------- */
 function renderTop(){
-  const curW=Math.min(8,Math.max(1,weekOf(UI.date)));
-  const realW=weekOf(TODAY);
-  let h=""; for(let w=1;w<=8;w++){ h+=`<button class="wk${w===realW?" now":""}" data-act="week" data-v="${w}" aria-current="${w===curW&&UI.view==="today"}" aria-label="第 ${w} 周">W${w}</button>`; }
-  const weeks=document.getElementById("weeks"); weeks.innerHTML=h; weeks.hidden=UI.view!=="today";
-  const ws=addDays(S.start,(curW-1)*7); let dh="";
-  for(let i=0;i<7;i++){ const d=addDays(ws,i), t=typeOf(d), p=dayProgress(d), dl=S.days[d];
-    let cls="pip "+t; let lbl=t==="A"||t==="B"?"":"";
-    if(p&&p.done>=p.total) cls+=" full"; else if(p&&p.done>0) cls+=" part";
-    if(t==="C"&&dl&&dl.cardio) cls+=" full";
-    dh+=`<button class="day${d===TODAY?" today":""}" data-act="day" data-v="${d}" aria-current="${d===UI.date&&UI.view==="today"}" aria-label="${md(d)} ${TYPE_NAME[t]}">
-      <span class="dn">${WD[parse(d).getDay()]}</span><span class="dd">${parse(d).getDate()}</span><span class="${cls}">${lbl}</span></button>`; }
-  const days=document.getElementById("days"); days.innerHTML=dh; days.hidden=UI.view!=="today";
+  const cur=weekStart(UI.date), now=weekStart(TODAY), today=UI.view==="today";
+  const weeks=document.getElementById("weeks"); weeks.hidden=!today;
+  weeks.innerHTML=plan().weeks.map(({ws,w})=>`<button class="wk${ws===now?" now":""}" data-act="week" data-v="${ws}" aria-current="${ws===cur&&today}" aria-label="${w?`第 ${w} 周`:`${md(ws)} 那周，没练`}">${w?"W"+w:"停"}</button>`).join("");
+  const on=weeks.querySelector('[aria-current="true"]'); if(on) weeks.scrollLeft=on.offsetLeft-weeks.offsetLeft-(weeks.clientWidth-on.offsetWidth)/2;
+  const days=document.getElementById("days"); days.hidden=!today;
+  days.innerHTML=daysOf(cur).map(d=>{ const t=typeOf(d), p=dayProgress(d), dl=S.days[d], q=dayOf(d), miss=!!(q&&q.miss);
+    const full=p&&p.done>=p.total||t==="C"&&dl&&dl.cardio;
+    return `<button class="day${d===TODAY?" today":""}" data-act="day" data-v="${d}" aria-current="${d===UI.date&&today}" aria-label="${md(d)} ${TYPE_NAME[t]}${miss?"，没有记录":""}">
+      <span class="dn">${WD[parse(d).getDay()]}</span><span class="dd">${parse(d).getDate()}</span><span class="pip ${t}${full?" full":p&&p.done>0?" part":miss?" miss":""}"></span></button>`; }).join("");
   document.getElementById("tab-today").setAttribute("aria-selected",UI.view==="today");
   document.getElementById("tab-guide").setAttribute("aria-selected",UI.view==="guide");
 }
 
 /* ---------- today view ---------- */
+/* one note at most, the most pressing first */
+function noteHTML(date,t){
+  const p=dayOf(date), on=d=>`${wdName(d)} ${md(d)}`, note=(txt,btns)=>`<div class="note"><p>${txt}</p>${btns?`<div class="row2">${btns}</div>`:""}</div>`;
+  const btn=(txt,act,v,k)=>`<button class="btn" data-act="${act}" data-v="${v}"${k?` data-k="${k}"`:""}>${txt}</button>`;
+  if(TODAY<S.start&&date===S.start) return note(`<b>${md(S.start)}（${wdName(S.start)}）开始第 1 周。</b>下面是第一天要练的内容，可以先熟悉动作、看看视频，到那天再记录。想提前开始，就在设置里改开始日期。`);
+  if(!p&&date>S.start) return note("<b>8 周计划已结束。</b>到「指南与记录」量腰围、看体重和各动作的进步；要再来一轮，在设置里改开始日期。");
+  if(date>TODAY) return t==="R"?"":note(`这是${on(date)} 的安排，到那天才能记录。`,TODAY<S.start||trained(TODAY)?"":btn("改成今天练","pull",t));
+  const ws=weekStart(date), mark=S.weeks[ws];
+  if(p&&mark&&!daysOf(ws).some(trained)) return mark==="off"?note("这一周没练，没有算进 8 周。",btn("其实练了，算进去","wk",ws,"on")):note("这一周没有训练记录，按练过算进了 8 周。",btn("其实没练，推后一周","wk",ws,"off"));
+  if(date!==UI.auto) return "";
+  if(date<TODAY) return note(`已经过了 0 点，这次训练还是记在${on(date)}。`,btn("看今天的安排","goto",TODAY));
+  const ask=plan().ask;
+  if(ask) return note(`<b>${md(ask)}-${md(addDays(ask,6))} 这一周没有力量训练记录。</b>如果没练，计划会整体推后一周，接着练下一套。`,btn("没练，推后一周","wk",ask,"off")+btn("练了，只是没记","wk",ask,"on"));
+  if(p&&p.owed.length&&(t==="A"||t==="B")&&t===p.auto&&!trained(date)) return note(`<b>${p.owed.map(on).join("、")} 的${TYPE_NAME[t]} 没有记录，顺延到今天。</b>那天练了就补记一下。今天不练就点「休息」，会再往后排。`,p.owed.map(d=>btn("补记 "+md(d),"goto",d)).join(""));
+  const n=STANDALONE?notBackedUp():0;
+  return n?note(`有 ${n} 天的记录还没有备份，只存在这个浏览器里。`,btn("导出备份","export","")):"";
+}
 function renderToday(){
-  const date=UI.date, t=typeOf(date), w=weekOf(date), ph=phaseOf(Math.min(8,Math.max(1,w)));
+  const date=UI.date, t=typeOf(date), q=dayOf(date), ph=phaseOf(q?q.n:date<S.start?1:8), lock=date>TODAY?" disabled":"";
   document.body.className="t-"+t;
-  const base=baseType(date);
-  let h="";
-  if(diff(S.start,TODAY)<0 && date===S.start){
-    h+=`<div class="note" style="margin-top:16px"><b>${md(S.start)}（${wdName(S.start)}）开始第 1 周。</b>下面是第一天要练的内容，可以先熟悉动作、看看视频。</div>`;
-  }
-  if(base==="post") h+=`<div class="note" style="margin-top:16px"><b>8 周计划已结束。</b>到「指南与记录」量腰围、看体重和各动作的进步；要再来一轮，在设置里改开始日期。</div>`;
+  let h=noteHTML(date,t);
   const rel = date===TODAY?"今天":diff(TODAY,date)===1?"明天":diff(TODAY,date)===-1?"昨天":"";
   const sub = t==="A"||t==="B" ? "力量 5 个动作 × 3 组，加有氧，约 60-75 分钟" : t==="C" ? `可选：有氧 25-30 分钟 + 小肌群和核心约 15 分钟，累了只做有氧` : "让肌肉恢复。可以散步，正常吃饭，睡够 7 小时";
   const p=dayProgress(date);
   h+=`<section class="hero">
-    <div class="hero-meta">${base==="pre"||base==="post"?"":"第 "+w+" 周　"}${wdName(date)} ${md(date)}${rel?"　"+rel:""}</div>
+    <div class="hero-meta">${q?(q.w?`第 ${q.w} 周　`:"没练的一周　"):""}${wdName(date)} ${md(date)}${rel?"　"+rel:""}</div>
     <div class="hero-row">${plateSVG(t)}<h1>${TYPE_NAME[t]}<small>${sub}</small></h1></div>
     ${p?`<div class="prog" aria-hidden="true"><i style="width:${(p.done/p.total*100).toFixed(0)}%"></i></div><div class="prog-txt"><span>已完成 <b class="num">${p.done}</b> / ${p.total} 组</span><span>${p.done>=p.total?"力量部分完成":""}</span></div>`:""}
     <div class="swap">今天改练
       ${["A","B","C","R"].map(x=>`<button class="chip" data-act="override" data-v="${x}" aria-pressed="${t===x}">${x==="C"?"爬坡":x==="R"?"休息":x}</button>`).join("")}
-      ${S.override[date]?`<button class="chip" data-act="override" data-v="">恢复原安排</button>`:""}
+      ${S.override[date]&&S.override[date]!==autoType(date)?`<button class="chip" data-act="override" data-v="">恢复原安排</button>`:""}
     </div>
   </section>`;
 
@@ -621,7 +754,7 @@ function renderToday(){
     const dl=dayLog(date,false)||{warm:[]};
     h+=`<section class="sec"><div class="sec-h"><span class="step">1</span><h2>热身</h2><span class="dur">7 分钟</span></div>`;
     WARM(t).forEach((x,i)=>{ const on=!!(dl.warm&&dl.warm[i]);
-      h+=`<div class="check"><button class="box" data-act="warm" data-v="${i}" aria-pressed="${on}" aria-label="完成第 ${i+1} 项"></button><div><p>${x.t}</p>${x.moves?`<div class="moves">${x.moves.map(m=>vbtn(m,"mv",ico.play+m,yt(m+" 动作教学"))).join("")}</div>`:""}</div></div>`; });
+      h+=`<div class="check"><button class="box" data-act="warm" data-v="${i}" aria-pressed="${on}" aria-label="完成第 ${i+1} 项"${lock}></button><div><p>${x.t}</p>${x.moves?`<div class="moves">${x.moves.map(m=>vbtn(m,"mv",ico.play+m,yt(m+" 动作教学"))).join("")}</div>`:""}</div></div>`; });
     h+=`</section>`;
     h+=`<section class="sec"><div class="sec-h"><span class="step">2</span><h2>力量</h2><span class="dur">40 分钟</span></div>
       <p class="sec-sub">每个动作 3 组 × 10-12 次，组间休息 60-90 秒；最后 1-2 次吃力但动作不变形。器材被占就点开换成替代动作。</p>`;
@@ -638,7 +771,7 @@ function renderToday(){
     h+=stretchHTML(date,3);
   } else {
     let nx=null; for(let i=1;i<=7;i++){ const d=addDays(date,i); const tt=typeOf(d); if(tt==="A"||tt==="B"){ nx=[d,tt]; break; } }
-    h+=`<section class="sec"><div class="restcard"><p><b>今天不练。</b></p>${nx?`<p class="sec-sub">下次训练：${wdName(nx[0])} ${md(nx[0])}，${TYPE_NAME[nx[1]]}</p>`:""}<p class="sec-sub">每天走够 8000 步左右。想多动一点，可以在上面「今天改练」点「爬坡」做 C 日。每周同一天早上空腹称体重，记在「指南与记录」里。</p></div></section>`;
+    h+=`<section class="sec"><div class="restcard"><p><b>今天不练。</b></p>${nx?`<p class="sec-sub">下次训练：${wdName(nx[0])} ${md(nx[0])}，${TYPE_NAME[nx[1]]}</p>`:""}<p class="sec-sub">每天走够 8000 步左右。想多动一点，可以在上面「今天改练」点「爬坡」做 C 日。每周称 3-4 次体重（早上空腹），每 2 周量一次腰围，记在「指南与记录」里。</p></div></section>`;
   }
   return h;
 }
@@ -667,22 +800,24 @@ function cardHTML(date,slot,no){
         <a class="vid" href="${yt(v.n+" 动作教学")}" target="_blank" rel="noopener">${ico.play}更多视频</a>
       </div>
       <dl class="why"><dt>练哪里</dt><dd>${S0.why[0]}</dd><dt>作用</dt><dd>${S0.why[1]}</dd></dl>
-      <div class="log">`;
-    if(!v.bw){
-      h+=`<div class="wrow"><span class="lbl">重量</span>
+      ${date>TODAY?"":logHTML(date,slot,vi,v,e,last)}</div>`;
+  }
+  return h+`</article>`;
+}
+function logHTML(date,slot,vi,v,e,last){
+  const unit=v.t.unit, n=v.t.sets; let h=`<div class="log">`;
+  if(!v.bw){
+    h+=`<div class="wrow"><span class="lbl">重量</span>
         <span class="step"><button data-act="w" data-slot="${slot}" data-v="-1" aria-label="减 1 kg">−</button><input id="w-${slot}" type="number" inputmode="decimal" step="0.5" min="0" value="${e.w!=null?e.w:""}" placeholder="–" data-act="win" data-slot="${slot}" aria-label="重量 kg"><button data-act="w" data-slot="${slot}" data-v="1" aria-label="加 1 kg">+</button></span>
         <span class="unit">kg${slot==="B5"&&vi===0?" / 每只手":""}</span>
         ${last?`<span class="last">上次 ${last.w!=null?last.w+" kg":"–"}（${md(last.date)}）</span>`:`<span class="last">第一次练，先轻一点</span>`}</div>`;
-    } else if(last){
-      h+=`<div class="wrow"><span class="last" style="margin-left:0">上次 ${last.reps.join(" / ")} ${unit}（${md(last.date)}）</span></div>`;
-    }
-    const stepV = unit==="次"?1:5;
-    h+=`<div class="sets" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${rng(n).map(i=>`<div class="set"><span class="sl">第 ${i+1} 组${unitSuffix(unit)?"（"+unit+"）":""}</span>
-        <span class="sv"><button data-act="rep" data-slot="${slot}" data-i="${i}" data-v="-${stepV}" aria-label="减少">−</button><b>${e.reps[i]}</b><button data-act="rep" data-slot="${slot}" data-i="${i}" data-v="${stepV}" aria-label="增加">+</button></span>
-        <button class="go" data-act="set" data-slot="${slot}" data-i="${i}" aria-pressed="${!!e.done[i]}">${e.done[i]?"已完成":"完成"}</button></div>`).join("")}</div>
-      </div></div>`;
+  } else if(last){
+    h+=`<div class="wrow"><span class="last" style="margin-left:0">上次 ${last.reps.join(" / ")} ${unit}（${md(last.date)}）</span></div>`;
   }
-  return h+`</article>`;
+  const stepV = unit==="次"?1:5;
+  return h+`<div class="sets" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${rng(n).map(i=>`<div class="set"><span class="sl">第 ${i+1} 组${unitSuffix(unit)?"（"+unit+"）":""}</span>
+        <span class="sv"><button data-act="rep" data-slot="${slot}" data-i="${i}" data-v="-${stepV}" aria-label="减少">−</button><b>${e.reps[i]}</b><button data-act="rep" data-slot="${slot}" data-i="${i}" data-v="${stepV}" aria-label="增加">+</button></span>
+        <button class="go" data-act="set" data-slot="${slot}" data-i="${i}" aria-pressed="${!!e.done[i]}">${e.done[i]?"已完成":"完成"}</button></div>`).join("")}</div></div>`;
 }
 function cardioHTML(date,ph,stepNo,long){
   const dl=dayLog(date,false)||{}; const on=!!dl.cardio;
@@ -694,7 +829,7 @@ function cardioHTML(date,ph,stepNo,long){
       <p>强度以“会喘但能说完整句子”为准。不扶扶手，扶着会大幅降低消耗。</p>
       <p class="sec-sub">${long?"前 3 分钟用 3-5% 低坡度走当热身，再调到目标坡度。跑步机、单车、椭圆机任选，时长一样。":"跑步机被占就换单车或椭圆机，时长一样。"}${"　坡度和速度只适用于跑步机；单车、椭圆机调阻力，强度同样以会喘但能说完整句子为准。"}</p>
       <div class="row2"><button class="btn pri" data-act="timer" data-v="${tmin*60}" data-l="有氧 ${tmin} 分钟">开始 ${tmin} 分钟计时</button>
-      <button class="btn" data-act="cardio" aria-pressed="${on}">${on?"已完成有氧":"标记完成"}</button></div>
+      <button class="btn" data-act="cardio" aria-pressed="${on}"${date>TODAY?" disabled":""}>${on?"已完成有氧":"标记完成"}</button></div>
     </div></section>`;
 }
 function stretchHTML(date,stepNo){
@@ -702,14 +837,14 @@ function stretchHTML(date,stepNo){
   return `<section class="sec"><div class="sec-h"><span class="step">${stepNo}</span><h2>拉伸放松</h2><span class="dur">5 分钟</span></div>
     <p class="sec-sub">每个部位 30 秒，左右各做一次。</p>
     <div class="str">${STRETCH.map(([n,q])=>`<div class="st"><b>${n}</b><div class="acts"><button data-act="timer" data-v="30" data-l="拉伸 ${n}">30 秒</button>${vbtn(n,"","视频",yt(q+" 教学"))}</div></div>`).join("")}</div>
-    <div class="row2"><button class="btn" data-act="stretch" aria-pressed="${on}">${on?"已完成拉伸":"标记完成"}</button></div>
+    <div class="row2"><button class="btn" data-act="stretch" aria-pressed="${on}"${date>TODAY?" disabled":""}>${on?"已完成拉伸":"标记完成"}</button></div>
   </section>`;
 }
 
 /* ---------- guide view ---------- */
 function renderGuide(){
   document.body.className="t-C";
-  const realW=weekOf(TODAY);
+  const now=dayOf(TODAY), realW=now?now.n:0;
   let h=`<section class="g-sec"><h2>加重规则</h2><div class="card"><p>某个动作 3 组都做满 12 次，下次就加重量（哑铃 +1-2 kg，器械 +1 格），次数回到 10 次重新往上爬。动作变形就不加。达到条件时，「今天」里的动作卡会提示你。</p></div></section>`;
   h+=`<section class="g-sec"><h2>8 周进度</h2><div class="card tbl-wrap"><table><thead><tr><th>阶段</th><th>力量</th><th>爬坡</th></tr></thead><tbody>
     ${PHASES.map(p=>`<tr class="${realW>=p.w[0]&&realW<=p.w[1]?"cur":""}"><td style="white-space:nowrap">第 ${p.w[0]}-${p.w[1]} 周</td><td>${p.s}</td><td>${p.c}</td></tr>`).join("")}
@@ -724,55 +859,78 @@ function renderGuide(){
       const vals=arr.map(x=>hasW?(x.w||0):x.reps.reduce((a,b)=>a+b,0)); const L=arr[arr.length-1];
       h+=`<div class="hrow"><div><b>${n}</b><small>${arr.length} 次　最近 ${md(L.d)}：${L.reps.join("/")}</small></div>${spark(vals,110,34)}<div class="hv">${hasW?(L.w!=null?L.w:"–")+"<small> kg</small>":vals[vals.length-1]+"<small> 总</small>"}</div></div>`; });
     h+=`</div>`; }
+  const lift=liftHTML(hist), log=Object.keys(S.days).filter(d=>hasLog(S.days[d])).sort().reverse();
+  if(lift) h+=`<p class="sum" id="sum-lift" style="margin-top:12px">${lift}</p>`;
+  if(log.length) h+=`<p class="sec-sub" style="margin:12px 0 8px">练过的日子，点开可以看，也可以补改：</p><div class="bw-list">${log.map(d=>`<button class="chip" data-act="goto" data-v="${d}" style="flex:0 0 auto" aria-label="打开 ${md(d)} ${TYPE_NAME[typeOf(d)]}">${md(d)} ${{A:"A",B:"B",C:"坡",R:"休"}[typeOf(d)]}</button>`).join("")}</div>`;
   h+=`</div></section>`;
 
-  // body weight
-  const bw=S.body.slice().sort((a,b)=>a.d<b.d?-1:1);
-  h+=`<section class="g-sec"><h2>体重</h2><div class="card bw">
-    <p class="sec-sub">每周同一天早上空腹称一次。体重每天会上下波动，看整体趋势就好。</p>
-    <div class="bw-in"><input class="field" type="date" id="bw-date" value="${TODAY}" aria-label="日期"><input class="field n" type="number" inputmode="decimal" step="0.1" id="bw-kg" placeholder="kg" aria-label="体重 kg"><button class="btn pri" data-act="bw-add">记录</button></div>`;
-  if(bw.length){
-    h+=bwChart(bw);
-    h+=`<div class="bw-list">${bw.slice().reverse().map(x=>`<div class="bw-pt"><span>${md(x.d)}${diff(S.start,x.d)>=0?"　W"+weekOf(x.d):""}</span><b>${x.kg}</b><button data-act="bw-del" data-v="${x.d}" style="font-size:11px;color:var(--muted);text-align:left">删除</button></div>`).join("")}</div>`;
-    if(bw.length>1){ const dlt=(bw[bw.length-1].kg-bw[0].kg); h+=`<p class="sec-sub">比第一次 ${dlt<=0?"减少":"增加"} <b class="num" style="font-size:18px;color:var(--fg)">${Math.abs(dlt).toFixed(1)}</b> kg</p>`; }
-  } else h+=`<p class="empty">还没有体重记录。填上今天的体重，点「记录」。</p>`;
-  h+=`</div></section>`;
-
-  // waist
-  const w1=S.waist.w1, w8=S.waist.w8;
-  h+=`<section class="g-sec"><h2>腰围</h2><div class="card"><div class="waist">
-    <label>第 1 周（cm）<input class="field n" type="number" inputmode="decimal" step="0.5" id="waist-w1" value="${w1!=null?w1:""}" data-act="waist" data-v="w1"></label>
-    <label>第 8 周（cm）<input class="field n" type="number" inputmode="decimal" step="0.5" id="waist-w8" value="${w8!=null?w8:""}" data-act="waist" data-v="w8"></label>
-    <div class="diff num">${w1!=null&&w8!=null?(w8-w1<=0?"−":"+")+Math.abs(w8-w1).toFixed(1):""}</div>
-  </div><p class="sec-sub" style="margin-top:8px">在肚脐高度、放松呼气时量。</p></div></section>`;
+  h+=measureHTML("waist")+measureHTML("bw");
 
   h+=`<section class="g-sec"><h2>饮食原则</h2><div class="card" style="display:grid;gap:10px"><p>减脂结果主要看饮食，训练负责保住肌肉。不需要算数字，先做到这几条：</p><ul class="diet">${DIET.map(x=>`<li>${x}</li>`).join("")}</ul><p class="sec-sub">不要极端节食；感到头晕、乏力或训练表现明显下降，就适当多吃一些。</p></div></section>`;
 
   h+=`<section class="g-sec"><h2>设置</h2><div class="card" style="display:grid;gap:12px">
     <div class="set-row"><label for="start-date" style="font-size:14px">第 1 周开始日期</label><input class="field" type="date" id="start-date" value="${S.start}" data-act="start"></div>
-    <p class="sec-sub">训练日按这个日期排：每周第 1、3、5 天力量，第 6 天可选 C 日（有氧 + 小肌群）。单数周 A-B-A，双数周 B-A-B。C 日也可以放在两次力量之间的休息日（如周二），在「今天改练」点「爬坡」即可。</p>
+    <div id="start-ask"></div>
+    <p class="sec-sub">训练日按这个日期排：每周第 1、3、5 天力量，A 和 B 轮流；第 6 天可选 C 日（有氧 + 小肌群）；第 7 天固定休息。漏练的那套不会跳过，会顺延到下一个能练的日子，两次力量之间至少隔一天。C 日也可以放在两次力量之间的休息日（如周二），在「今天改练」点「爬坡」即可。照现在的进度，第 8 周在 ${md(plan().end)} 结束。</p>
     <p id="sync"></p>
-    ${STANDALONE?`<div class="backup"><button class="btn" data-act="export">导出备份</button><label class="btn" for="import-file">导入备份</label><input type="file" id="import-file" accept="application/json,.json" data-act="import" hidden></div><p class="sec-sub" id="backup-msg">记录只存在这台手机的浏览器里。清除浏览器数据或换手机前，先导出备份。</p>`:""}
+    ${STANDALONE?`<div class="backup"><button class="btn" data-act="export">导出备份</button><label class="btn" for="import-file">导入备份</label><input type="file" id="import-file" accept="application/json,.json" data-act="import" hidden></div><p class="sec-sub" id="backup-msg" role="status">${UI.msg||"记录只存在这台手机的浏览器里。清除浏览器数据或换手机前，先导出备份。导入只会补上缺的记录，不会删掉现有的。"}</p>${UI.undo?`<div class="row2"><button class="btn" data-act="undo">撤销导入</button></div>`:""}`:""}
     </div></section>`;
   return h;
 }
-function bwChart(bw){
-  const W=320,H=120,p=18; const vals=bw.map(x=>x.kg); const mn=Math.min(...vals)-0.5, mx=Math.max(...vals)+0.5, rg=mx-mn;
-  const t0=parse(bw[0].d).getTime(), t1=parse(bw[bw.length-1].d).getTime(), tr=(t1-t0)||1;
-  const pts=bw.map(x=>[bw.length===1?W/2:p+(parse(x.d).getTime()-t0)/tr*(W-2*p), H-p-(x.kg-mn)/rg*(H-2*p)]);
-  const d=pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join(" ");
-  const L=pts[pts.length-1];
-  let g=""; [mn+rg*0.25,mn+rg*0.75].forEach(v=>{ const y=H-p-(v-mn)/rg*(H-2*p); g+=`<line x1="${p}" x2="${W-4}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="2" y="${(y+4).toFixed(1)}" font-size="10" fill="var(--muted)" font-family="Barlow Condensed, sans-serif">${v.toFixed(1)}</text>`; });
-  return `<svg class="bw-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="体重趋势">${g}
-    ${bw.length>1?`<path d="${d}" fill="none" stroke="var(--plate-ok)" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`:""}
-    ${pts.map((q,i)=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${i===pts.length-1?4:2.5}" fill="${i===pts.length-1?"var(--plate-ok)":"var(--surface)"}" stroke="var(--plate-ok)" stroke-width="1.5"/>`).join("")}
-    <text x="${Math.min(L[0],W-30).toFixed(1)}" y="${Math.max(12,L[1]-8).toFixed(1)}" font-size="13" font-weight="700" fill="var(--fg)" font-family="Barlow Condensed, sans-serif">${bw[bw.length-1].kg}</text></svg>`;
+/* latest against first session of each move, weight and reps together (Epley); within 2.5% counts as level */
+function liftHTML(hist){
+  const power=e=>{ const r=e.reps.filter((_,i)=>e.done[i]); return e.w>0?Math.max(...r.map(x=>e.w*(1+x/30))):r.reduce((a,b)=>a+b,0)/r.length; };
+  const up=[], level=[], down=[];
+  for(const n in hist){ const a=hist[n][0], b=hist[n][hist[n].length-1]; if(a===b||a.w>0!==b.w>0||n==="辅助引体向上") continue;  /* on assisted pull-ups more weight is easier */
+    const r=power(b)/power(a); (r>1.025?up:r<.975?down:level).push(n); }
+  return up.length+level.length+down.length?`和第一次比：${up.length} 个进步，${level.length} 个持平，${down.length} 个下降${down.length?`（${down.join("、")}）`:""}。力量不往下掉，说明肌肉大致保住了。`:"";
+}
+const MEASURE = {
+  waist:{key:"waist",unit:"cm",name:"腰围",lo:40,hi:200,step:"0.5",how:"减脂有没有效果，主要看腰围。每 2 周量一次：早上空腹，肚脐高度，放松呼气时量。",none:"还没有腰围记录。先量一次当起点。"},
+  bw:{key:"body",unit:"kg",name:"体重",lo:20,hi:400,step:"0.1",how:"每周称 3-4 次，早上空腹、上完厕所后称。单次会上下波动，只看每周平均。",none:"还没有体重记录。填上今天的体重，点「记录」。"}};
+/* averages over the plan's own weeks, dated by the last reading in each */
+function weekly(pts){ const m={}; pts.forEach(p=>{ const ws=weekStart(p.d); (m[ws]=m[ws]||[]).push(p); }); return Object.keys(m).sort().map(ws=>{ const a=m[ws]; return {ws,n:a.length,d:a[a.length-1].d,v:a.reduce((x,p)=>x+p.v,0)/a.length}; }); }
+const weekName = ws => { const w=weekOf(ws); return w>0&&w<9?`第 ${w} 周`:`${md(ws)} 那周`; };
+const change = (x,unit) => Math.abs(x)<.05?"没有变化":`${x<0?"减少":"增加"} ${Math.abs(x).toFixed(1)} ${unit}`;
+function measureHTML(id){
+  const m=MEASURE[id], pts=S[m.key].map(x=>({d:x.d,v:x[m.unit]})), L=pts[pts.length-1]; let sum="", line=pts, avg="";
+  if(id==="waist"&&L){ const next=addDays(L.d,14);
+    sum=`最近 <b>${L.v}</b> cm${pts.length>1?`，比第一次${change(L.v-pts[0].v,"cm")}`:""}。${next>TODAY?`下次 ${md(next)}（${wdName(next)}）量。`:"离上次已经 2 周，可以量了。"}`; }
+  if(id==="bw"&&L){ line=weekly(pts); const z=line[line.length-1], vs=p=>`比${weekName(p.ws)}${change(z.v-p.v,"kg")}`;
+    sum=`${weekName(z.ws)}平均 <b>${z.v.toFixed(1)}</b> kg${line.length>1?"，"+vs(line[line.length-2]):""}${line.length>2?"，"+vs(line[0]):""}。${z.n<3?`只称了 ${z.n} 次，平均还不准。`:""}`;
+    avg=`<p class="sec-sub">每周平均</p><div class="bw-list" id="avg-weight">${line.slice().reverse().map(w=>`<div class="bw-pt"><span>${weekName(w.ws)}</span><b>${w.v.toFixed(1)}</b><small>称了 ${w.n} 次</small></div>`).join("")}</div>`; }
+  return `<section class="g-sec"><h2>${m.name}</h2><div class="card bw">
+    <p class="sec-sub">${m.how}</p>
+    <div class="bw-in"><input class="field" type="date" id="${id}-date" value="${TODAY}" max="${TODAY}" aria-label="${m.name}日期"><input class="field n" type="number" inputmode="decimal" step="${m.step}" id="${id}-${m.unit}" placeholder="${m.unit}" aria-label="${m.name} ${m.unit}"><button class="btn pri" data-act="${id}-add">记录</button></div>
+    <p class="msg" id="${id}-msg" role="status"></p>
+    ${L?`<p class="sum" id="sum-${id==="bw"?"weight":id}">${sum}</p>${trendChart(pts,line,m)}${avg}${avg?`<p class="sec-sub">每次记录</p>`:""}
+    <div class="bw-list">${pts.slice().reverse().map(p=>`<div class="bw-pt"><span>${md(p.d)}</span><b>${p.v}</b><button data-act="${id}-del" data-v="${p.d}" style="font-size:12px;color:var(--muted);text-align:left;min-height:32px" aria-label="删除 ${md(p.d)} 的${m.name}">删除</button></div>`).join("")}</div>`:`<p class="empty">${m.none}</p>`}
+  </div></section>`;
+}
+/* the line is what to judge by; for weight that is the weekly average, with the single readings as grey dots behind it */
+function trendChart(pts,line,m){
+  if(pts.length<2) return "";
+  const W=Math.max(240,document.getElementById("main").clientWidth-28), H=120, l=36, r=48, y0=14, ms=d=>parse(d).getTime(), t0=ms(pts[0].d), span=ms(pts[pts.length-1].d)-t0, all=[...pts,...line].map(p=>p.v);
+  const lo=Math.floor(Math.min(...all)), hi=Math.max(lo+1,Math.ceil(Math.max(...all))), X=p=>(l+(ms(p.d)-t0)/span*(W-l-r)).toFixed(1), Y=v=>(H-y0-(v-lo)/(hi-lo)*(H-2*y0)).toFixed(1), z=line[line.length-1];
+  return `<svg class="bw-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.name}趋势，最近 ${z.v.toFixed(1)} ${m.unit}">
+    ${[lo,hi].map(v=>`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${+Y(v)+5}" text-anchor="end" font-size="14">${v}</text>`).join("")}
+    ${line===pts?"":pts.map(p=>`<circle cx="${X(p)}" cy="${Y(p.v)}" r="3" fill="var(--muted)"><title>${md(p.d)}　${p.v} ${m.unit}</title></circle>`).join("")}
+    <path d="${line.map((p,i)=>(i?"L":"M")+X(p)+" "+Y(p.v)).join(" ")}" fill="none" stroke="var(--plate-ok)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${line.map(p=>`<circle cx="${X(p)}" cy="${Y(p.v)}" r="4" fill="var(--plate-ok)" stroke="var(--surface)" stroke-width="2" paint-order="stroke"><title>${p.ws?weekName(p.ws)+"平均":md(p.d)}　${p.v.toFixed(1)} ${m.unit}</title></circle>`).join("")}
+    <text x="${+X(z)+9}" y="${+Y(z.v)+6}" font-size="18" font-weight="700" style="fill:var(--fg)">${z.v.toFixed(1)}</text></svg>${line===pts?"":`<p class="sec-sub">绿线是每周平均，灰点是每次称的。</p>`}`;
+}
+function addMeasure(id){
+  const m=MEASURE[id], el=k=>document.getElementById(id+"-"+k), d=el("date").value, v=parseFloat(el(m.unit).value), say=t=>{ el("msg").textContent=t; };
+  if(!isDate(d)) return say("先选日期。");
+  if(d>TODAY) return say("这个日期还没到，请选今天或以前的日期。");
+  if(!(v>=m.lo&&v<=m.hi)) return say(`${m.name}请填 ${m.lo} 到 ${m.hi} 之间的数字，单位 ${m.unit}。`);
+  S[m.key]=cleanList([...S[m.key],{d,[m.unit]:Math.round(v*10)/10}],m.unit); save(); render();
 }
 
 /* ---------- render ---------- */
 function render(){
-  if(!UI.date) UI.date=defaultDate();
-  renderTop();
+  if(!UI.date) UI.date=UI.auto=defaultDate();
+  renderTop(); renderAlert();
   document.getElementById("main").innerHTML = UI.view==="today"?renderToday():renderGuide();
   const s=document.getElementById("sync"); if(s) renderSync(s);
   ["60","90","0"].forEach(v=>{ const b=document.getElementById("rp"+v); if(b) b.setAttribute("aria-pressed",String(S.rest)===v); });
@@ -808,13 +966,17 @@ document.addEventListener("visibilitychange",()=>{ if(wantLock&&!lock&&document.
 document.addEventListener("click",ev=>{
   if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
   const b=ev.target.closest("[data-act]"); if(!b||b.tagName==="INPUT") return;
+  if(typing()) document.activeElement.blur();  /* a weight still being typed is saved before the button acts */
   const act=b.dataset.act, v=b.dataset.v, slot=b.dataset.slot, date=UI.date;
   switch(act){
-    case "tab": UI.view=v; render(); window.scrollTo(0,0); break;
+    case "tab": UI.view=v; UI.msg=""; render(); window.scrollTo(0,0); break;
     case "wake": if(!("wakeLock" in navigator)){ b.textContent="此设备不支持"; return; } if(lock){ wantLock=false; lock.release(); } else { wantLock=true; getLock(); } break;
-    case "week": { const ws=addDays(S.start,(Number(v)-1)*7); let pick=ws; for(let i=0;i<7;i++){ const d=addDays(ws,i); if(d===TODAY){ pick=d; break; } } UI.date=pick; UI.open.clear(); render(); break; }
+    case "week": UI.date=v===weekStart(TODAY)?TODAY:v; UI.open.clear(); render(); break;
+    case "goto": UI.view="today"; UI.date=v; UI.open.clear(); render(); window.scrollTo(0,0); break;
+    case "pull": UI.date=TODAY; if(v===autoType(TODAY)) delete S.override[TODAY]; else S.override[TODAY]=v; UI.open.clear(); save(); render(); window.scrollTo(0,0); break;
+    case "wk": S.weeks[v]=b.dataset.k; save(); render(); break;
     case "day": UI.date=v; UI.open.clear(); render(); break;
-    case "override": if(v===""||v===baseType(date)) delete S.override[date]; else S.override[date]=v; save(); render(); break;
+    case "override": if(v===""||v===autoType(date)) delete S.override[date]; else S.override[date]=v; save(); render(); break;
     case "warm": { const d=dayLog(date,true); d.warm=d.warm||[]; d.warm[Number(v)]=!d.warm[Number(v)]; save(); b.setAttribute("aria-pressed",!!d.warm[Number(v)]); break; }
     case "toggle": UI.open.has(v)?UI.open.delete(v):UI.open.add(v); rerenderCard(v); break;
     case "var": { const s=slotLog(date,slot,true); s.cur=Number(v); s.pick=varsOf(date,slot)[Number(v)].n; save(); rerenderCard(slot); break; }
@@ -831,31 +993,23 @@ document.addEventListener("click",ev=>{
     case "t-add": T.end=Math.max(Date.now(),T.end)+Number(v)*1000; T.total=Math.max(T.total,Math.round((T.end-Date.now())/1000)); if(!T.id){ document.getElementById("timer").classList.remove("end"); T.id=setInterval(tick,250); } tick(); break;
     case "t-stop": clearInterval(T.id); T.id=null; document.getElementById("timer").hidden=true; break;
     case "rest-pref": S.rest=Number(v); save(); ["60","90","0"].forEach(x=>document.getElementById("rp"+x).setAttribute("aria-pressed",String(S.rest)===x)); break;
-    case "bw-add": { const d=document.getElementById("bw-date").value, kg=parseFloat(document.getElementById("bw-kg").value);
-      if(!d||!(kg>20&&kg<400)){ document.getElementById("bw-kg").focus(); return; }
-      S.body=S.body.filter(x=>x.d!==d); S.body.push({d,kg:Math.round(kg*10)/10}); save(); render(); break; }
-    case "bw-del": S.body=S.body.filter(x=>x.d!==v); save(); render(); break;
+    case "bw-add": case "waist-add": addMeasure(act.slice(0,-4)); break;
+    case "bw-del": case "waist-del": { const k=MEASURE[act.slice(0,-4)].key; S[k]=S[k].filter(x=>x.d!==v); save(); render(); break; }
     case "sheet": openSheet(v); break;
     case "sheet-close": closeSheet(); break;
-    case "export": {
-      const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});
-      const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="减脂计划备份-"+TODAY+".json";
-      document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      document.getElementById("backup-msg").textContent="已导出 减脂计划备份-"+TODAY+".json，存到手机文件里。"; break; }
+    case "export": exportBackup(); break;
+    case "undo": if(UI.undo){ S=normalize(JSON.parse(UI.undo)); UI.date=null; save(); UI.msg="已撤销导入，恢复到导入之前。"; } render(); break;
+    case "start-ok": { const d=document.getElementById("start-date").value; if(isDate(d)){ S.start=d; UI.date=null; save(); } render(); break; }
+    case "start-no": render(); break;
   }
 });
 document.getElementById("sheet").addEventListener("click",ev=>{ if(ev.target.id==="sheet") closeSheet(); });
 document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!document.getElementById("sheet").hidden) closeSheet(); });
 document.addEventListener("change",ev=>{
   const el=ev.target; const act=el.dataset&&el.dataset.act; if(!act) return;
-  if(act==="win"){ const slot=el.dataset.slot, vi=curVar(UI.date,slot), e=entryFor(UI.date,slot,vi,true); const n=parseFloat(el.value); e.w=isFinite(n)&&n>=0?Math.round(n*2)/2:null; save(); rerenderCard(slot); }
-  if(act==="waist"){ const n=parseFloat(el.value); if(isFinite(n)&&n>0) S.waist[el.dataset.v]=Math.round(n*10)/10; else delete S.waist[el.dataset.v]; save(); render(); }
-  if(act==="start"&&/^\d{4}-\d{2}-\d{2}$/.test(el.value)){ S.start=el.value; S.override={}; UI.date=null; save(); render(); }
-  if(act==="import"&&el.files&&el.files[0]){
-    el.files[0].text().then(t=>{ const o=JSON.parse(t); if(!o||typeof o!=="object"||!o.days) throw 0; S=normalize(o); UI.date=null; save(); render();
-      const m=document.getElementById("backup-msg"); if(m) m.textContent="已导入备份。"; })
-    .catch(()=>{ const m=document.getElementById("backup-msg"); if(m) m.textContent="这个文件不是本页面导出的备份，没有导入。"; });
-  }
+  if(act==="win"){ const slot=el.dataset.slot, vi=curVar(UI.date,slot), e=entryFor(UI.date,slot,vi,true); const n=parseFloat(el.value); e.w=isFinite(n)&&n>=0?Math.round(n*2)/2:null; el.value=e.w===null?"":e.w; save(); }  /* no redraw: it would remove the button being pressed, and the press with it */
+  if(act==="start") document.getElementById("start-ask").innerHTML=!isDate(el.value)||el.value===S.start?"":`<div class="note"><p>第 1 周改成从${wdName(el.value)} ${md(el.value)} 开始？已有的记录都会保留，还没练的日子会重新排。</p><div class="row2"><button class="btn pri" data-act="start-ok">确定改</button><button class="btn" data-act="start-no">不改</button></div></div>`;
+  if(act==="import"&&el.files&&el.files[0]) el.files[0].text().then(importBackup,()=>importBackup(""));
 });
 
 render();

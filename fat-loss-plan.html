@@ -117,8 +117,10 @@ button:disabled{opacity:.45;cursor:default}
 .dots{display:flex;gap:4px}
 .dots i{width:9px;height:9px;border-radius:50%;background:var(--surface2);border:1px solid var(--line)}
 .dots i.on{background:var(--plate-ok);border-color:var(--plate-ok)}
-.up{margin:0 14px 12px;padding:8px 12px;border-radius:var(--r-ctl);background:color-mix(in srgb,var(--plate-ok) 18%,var(--surface));color:var(--fg);font-size:14px;display:flex;gap:8px;align-items:center}
+.up{margin:0 14px 12px;padding:8px 12px;border-radius:var(--r-ctl);background:color-mix(in srgb,var(--plate-ok) 18%,var(--surface));color:var(--fg);font-size:14px;display:flex;gap:8px;align-items:baseline}
+.up p{margin:0}
 .up::before{content:"▲";color:var(--plate-ok);font-size:11px}
+.up.hold{background:color-mix(in srgb,var(--plate-c) 16%,var(--surface))} .up.hold::before{content:"●";color:var(--plate-c)}
 .ex-body{display:grid;gap:14px;padding:0 14px 16px;border-top:1px solid var(--line);padding-top:14px}
 .vars{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}
 .vars::-webkit-scrollbar{display:none}
@@ -127,9 +129,11 @@ button:disabled{opacity:.45;cursor:default}
 .tip{margin:0;font-size:15px}
 .tip-lbl{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
 .vids{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
+.vids.four{grid-template-columns:1fr 1fr}
 .vid{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:var(--r-ctl);background:var(--surface2);text-decoration:none;font-size:14px;font-weight:500}
 .vid svg{width:16px;height:16px;fill:currentColor}
-.vid.yt svg{fill:#ff4e45}
+.vid.yt svg,.btn.yt svg{fill:#ff4e45}
+.btn.yt svg{width:16px;height:16px} a.btn{text-decoration:none}
 .why{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:0}
 .why dt{color:var(--muted)}
 .why dd{margin:0}
@@ -239,8 +243,11 @@ ul.diet{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
 .sheet-top{display:flex;align-items:center;gap:10px}
 .sheet-top b{font-size:17px;flex:1;min-width:0}
 .sheet-top button{min-height:44px;padding:0 16px;border-radius:var(--r-ctl);background:var(--surface2);font-weight:500}
-.player{position:relative;width:100%;max-width:100%;aspect-ratio:16/9;background:#000;border-radius:var(--r-ctl);overflow:hidden}
+.player{position:relative;width:100%;max-width:100%;aspect-ratio:16/9;max-height:calc(100vh - 210px);max-height:calc(100dvh - 210px);background:#000;border-radius:var(--r-ctl);overflow:hidden}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.clips{display:flex;gap:6px;flex-wrap:wrap}
+.clips:empty,.sheet-note:empty{display:none}
+.sheet-note{margin:0;font-size:13px;color:var(--muted)}
 .sheet-alt{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .sheet-alt a{color:var(--fg)}
 .backup{display:flex;gap:8px;flex-wrap:wrap}
@@ -277,7 +284,9 @@ ul.diet{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
   <div class="sheet-in">
     <div class="sheet-top"><b id="sheet-title">教学视频</b><button data-act="sheet-close">关闭</button></div>
+    <div class="clips" id="sheet-clips"></div>
     <div class="player" id="player"></div>
+    <p class="sheet-note" id="sheet-note" role="status"></p>
     <div class="sheet-alt" id="sheet-alt"></div>
   </div>
 </div>
@@ -303,7 +312,7 @@ const SLOTS = {
     {n:"辅助引体向上",en:"Assisted Pull-up",t:R(10,12),tip:"配重越大越轻松；先沉肩再拉，下巴过杆，慢慢放下"},
     {n:"单臂绳索下拉",en:"Single-Arm Cable Pulldown",t:R(10,12),tip:"龙门架滑轮调到最高，单手握把，手肘往同侧腰部拉；每侧做满再换"}]},
   A4:{why:["大腿后侧、臀部、下背","身体后侧大肌群，消耗高；有垫子支撑，新手比硬拉更容易做对"],v:[
-    {n:"45度山羊挺身",en:"45° Back Extension",t:R(10,12),tip:"髋部压在垫子边缘，背部挺直，用臀部发力起身，起到身体一条直线即可，不过度后仰；先徒手（重量留空），做满 12 次后抱哑铃片加重"},
+    {n:"45度山羊挺身",en:"45° Back Extension",t:R(10,12),tip:"髋部压在垫子边缘，背部挺直，用臀部发力起身，起到身体一条直线即可，不过度后仰；先徒手（重量留空），做满 12 次后抱杠铃片加重"},
     {n:"哑铃罗马尼亚硬拉",en:"Dumbbell Romanian Deadlift",t:R(10,12),tip:"背部挺直，臀部后推，大腿后侧有拉伸感"},
     {n:"龙门架绳索拉起",en:"Cable Pull-through",t:R(10,12),tip:"背对龙门架，绳从两腿间穿过；臀部后推，再用臀发力站直"}]},
   A5:{why:["核心","稳定躯干，让其他动作更安全、能用更大重量"],v:[
@@ -328,13 +337,13 @@ const SLOTS = {
     {n:"单腿臀桥",en:"Single-Leg Glute Bridge",t:R(12,12),tip:"一条腿伸直，另一侧脚跟发力抬臀，骨盆保持水平；每侧算 1 次",bw:1}]},
   B5:{why:["握力、核心、上背","全身同时用力，心率上升快，像一段短有氧"],v:[
     {n:"农夫行走",en:"Farmer's Walk",t:R(30,40,"米"),tip:"挺胸收腹，步幅小而稳"},
-    {n:"悬垂举腿",en:"Hanging Leg Raise",t:R(10,12),tip:"挂在单杠上，不晃身体，屈膝把腿举到髋部高度再慢放",bw:1},
+    {n:"悬垂举腿",en:"Hanging Leg Raise",t:R(10,12),tip:"挂在单杠上，或在举腿架上用前臂撑住；不晃身体，屈膝把腿举到髋部高度再慢放",bw:1},
     {n:"卷腹",en:"Crunch",t:R(12,15),tip:"下背贴地，用腹部把肩膀卷离地面，不要手抱头硬拉脖子",bw:1}]},
   C1:{why:["腹直肌","补上训练 A/B 对腹部的直接刺激；脂肪减下来后腹部线条更明显"],v:[
     {n:"器械卷腹",en:"Ab Crunch Machine",t:R2(12,15),tip:"背贴靠垫，用腹部把上身卷向膝盖，不要用手臂拉"},
     {n:"卷腹",en:"Crunch",t:R2(12,15),tip:"下背贴地，用腹部把肩膀卷离地面，不要手抱头硬拉脖子",bw:1}]},
   C2:{why:["下腹、核心","练下腹和骨盆控制，和卷腹互补"],v:[
-    {n:"悬垂举腿",en:"Hanging Leg Raise",t:R2(10,12),tip:"挂在单杠或罗马椅上，不晃身体，屈膝把腿举到髋部高度再慢放",bw:1},
+    {n:"悬垂举腿",en:"Hanging Leg Raise",t:R2(10,12),tip:"挂在单杠上，或在举腿架上用前臂撑住；不晃身体，屈膝把腿举到髋部高度再慢放",bw:1},
     {n:"死虫",en:"Dead Bug",t:R2(10,12),tip:"腰背贴地，对侧手脚同时慢慢伸直再收回，每侧算 1 次",bw:1}]},
   C3:{why:["后肩、上背","改善圆肩驼背，平衡推胸推肩"],v:[
     {n:"绳索面拉",en:"Cable Face Pull",t:R2(12,15),tip:"滑轮调到脸的高度，绳子拉向额头，手肘抬高往两侧打开，肩膀不耸"},
@@ -358,6 +367,15 @@ const RETIRED = {
   B1:[{n:"保加利亚分腿蹲",en:"Bulgarian Split Squat",t:R(10,12),tip:"后脚放凳上，重心在前腿，垂直下蹲；每侧做满再换"}],
   B3:[{n:"龙门架划船",en:"Standing Cable Row",t:R(10,12),tip:"微屈膝站稳，拉到腹部，肩胛往中间夹，不要身体后仰"}],
   B4:[{n:"臀桥/臀推",en:"Hip Thrust",t:R(12,12),tip:"顶端停 1 秒，用臀发力不用腰"}]
+};
+/* how a move gets harder: bar, dumbbell, assist (less help), body (no weight at all), hold (starts without a weight), else a weight stack */
+const kindOf = v => v.bw?"body":v.n==="辅助引体向上"?"assist":HOLD[v.n]?"hold":/哑铃|高脚杯|农夫|保加利亚/.test(v.n)?"dumbbell":/史密斯|杠铃|臀推/.test(v.n)?"bar":"stack";
+const HOLD = {"45度山羊挺身":["胸前抱一片最小的杠铃片","杠铃片加重一档"],"站姿提踵":["手拿一个轻哑铃","换重一档的哑铃"]};
+const HARDER = {
+  "俯卧撑":"跪姿做满了就换标准俯卧撑；标准的也做满了，就改做器械推胸，重量可以一点点加。",
+  "平板支撑":"不用再加时间：改成轮流抬起一只脚，从 30 秒做起；已经这样做了，就改做器械卷腹。","跪姿平板支撑":"换成标准平板支撑，从 30 秒做起。",
+  "死虫":"每次伸直后停 2 秒再收回，下背始终贴地；还是轻松，就换这张卡里的其他动作。","单腿臀桥":"每次在最高点停 3 秒；还是轻松，就改做史密斯臀推，重量可以一点点加。",
+  "悬垂举腿":"腿伸直一点再举，放下时用 3 秒。","卷腹":"最高点停 1 秒，放下时用 3 秒；还是轻松，就换这张卡里的其他动作。","弹力带下拉":"换粗一点的弹力带，或改做高位下拉。"
 };
 /* old slot keys and move names, folded into the current ones when data is loaded */
 const SLOT_ALIAS = {A1b:"A1",A4b:"A4"};
@@ -389,7 +407,7 @@ const VID = {
   "高位下拉":"MLHU3Icw8mU","辅助引体向上":"2L_BErVeAe0","弹力带下拉":"OhquQspVpIs",
   "哑铃罗马尼亚硬拉":"5u_hQA-r4yk","杠铃罗马尼亚硬拉":"DL5LcplZB4c","龙门架绳索拉起":"VRDxdi2d-2c","山羊挺身/背伸":"h7c4wuYzcPc","45度山羊挺身":"h7c4wuYzcPc",
   "单臂绳索下拉":"CqTVo28EGWE","器械卷腹":"_vkvKp7E_hg","器械划船":"oPnhHSy0Eww","史密斯臀推":"0VCeVzRxo2U",
-  "早安式体前屈":"8ivUt9iXMuA","开合扩胸":"X8mJfv0QE84","徒手臀桥":"Dyu61BOqNGo",
+  "早安式体前屈":"u9p0RHJWrgc","开合扩胸":"X8mJfv0QE84","徒手臀桥":"Dyu61BOqNGo",
   "绳索面拉":"wJZ3_qL7gho","哑铃俯身飞鸟":"CdivnPOYCJQ","绳索弯举":"zyDBStq4K0s","哑铃弯举":"2g4v5qv8ByM",
   "绳索下压":"3fT7vFnFtUw","哑铃颈后臂屈伸":"v2UBjoN5VLw","站姿提踵":"aG4aVkwwNpk","腿举机提踵":"OMUvfMZOcSA",
   "平板支撑":"P86t7zCZQpI","死虫":"Afa89jCoKuw","跪姿平板支撑":"kFEH4VcK_hw",
@@ -401,13 +419,35 @@ const VID = {
   "徒手深蹲":"bgVKhxKpqc4","弓步转体":"LXhbnSIvYLQ","手臂画圈":"-g91PZvVad0",
   "大腿前侧":"xq3ge79FZPQ","大腿后侧":"HN3DpT6eRvo","臀部":"v1d-HF_5iG0","小腿":"Mvs3PAtEc3g","胸":"CSq71Q1KFqw","背阔":"yH7YHn5r33g"
 };
-const VID_EN = new Set(["龙门架绳索拉起","手臂画圈","史密斯臀推","早安式体前屈","开合扩胸","腿举机提踵"]);
+const VID_EN = new Set(["龙门架绳索拉起","手臂画圈","史密斯臀推","开合扩胸","腿举机提踵"]);
 const watch = n => VID[n] ? "https://www.youtube.com/watch?v="+VID[n] : null;
+/* how to set up each machine: a Chinese clip first, then an English one, filmed in an Anytime Fitness club where the label says so (checked 2026-12-24).
+   "at" skips an intro. The ab machine has no Chinese clip here because the move's own video already is one */
+const zh = (id,at) => ({t:"中文讲解",id,at}), af = id => ({t:"Anytime Fitness 店内",id,en:1}), en = id => ({t:"英文讲解",id,en:1});
+const GEAR = {
+  "腿举机":[zh("TcQZO2dl3dA"),af("j7sWw4xoF50")],"史密斯机":[zh("lKoEBYrgc6w",70),en("ixKXJr1ltxM")],
+  "推胸机":[zh("Q5sY1hyAHbU"),af("8J0MN_4lwBE")],"推肩机":[zh("ajXM1Ux1QJo"),af("rSazEeMWT8Y")],
+  "高位下拉机":[zh("Bcqa9vESO0M"),af("5I6cWxXlIUY")],"辅助引体向上机":[zh("Hw7qI5h-QUg"),af("Rc_D0vZVgoE")],
+  "绳索划船器":[zh("Jf3bXCsXioI"),af("_X5-qwNTqVE")],"胸托划船机":[zh("Elk1PEHz9ZI"),af("nJP2apDuCQE")],
+  "龙门架":[zh("rA7-xUy6Do8"),af("E4gaf4BGUz0")],"罗马椅":[zh("cIo1ITLNguM"),af("UPDlqQav72w")],
+  "卷腹机":[af("LQ1VKHflOXQ")],"举腿架":[zh("RAfjNV90HmI")],"哑铃凳":[en("bhqVzI79W0k")],
+  "跑步机":[{t:"按键和坡度",id:"phI-KfBHqAY"},{t:"安全夹",id:"mBHEMq8ffTA"}]
+};
+const GEAR_OF = {
+  "腿举":"腿举机","腿举机提踵":"腿举机","史密斯深蹲":"史密斯机","史密斯臀推":"史密斯机","器械推胸":"推胸机","器械推肩":"推肩机",
+  "高位下拉":"高位下拉机","辅助引体向上":"辅助引体向上机","坐姿划船":"绳索划船器","器械划船":"胸托划船机",
+  "单臂绳索下拉":"龙门架","龙门架绳索拉起":"龙门架","绳索面拉":"龙门架","绳索弯举":"龙门架","绳索下压":"龙门架",
+  "45度山羊挺身":"罗马椅","器械卷腹":"卷腹机","悬垂举腿":"举腿架","哑铃卧推":"哑铃凳","坐姿哑铃推肩":"哑铃凳","单臂哑铃划船":"哑铃凳"
+};
+const clipLink = c => "https://www.youtube.com/watch?v="+c.id+(c.at?"&t="+c.at+"s":"");
 /* STANDALONE is switched on by build-standalone.py: videos then play inside the page */
 const STANDALONE = false;
 const vbtn = (name,cls,inner,fallback) => STANDALONE&&VID[name]
   ? `<button class="${cls}" data-act="sheet" data-v="${name}">${inner}</button>`
   : `<a class="${cls}" href="${watch(name)||fallback}" target="_blank" rel="noopener">${inner}</a>`;
+const gbtn = (gear,cls,inner) => STANDALONE
+  ? `<button class="${cls}" data-act="gear" data-v="${gear}">${inner}</button>`
+  : `<a class="${cls}" href="${clipLink(GEAR[gear][0])}" target="_blank" rel="noopener">${inner}</a>`;
 const WD = ["日","一","二","三","四","五","六"];
 const TYPE_NAME = {A:"训练 A",B:"训练 B",C:"爬坡日",R:"休息日"};
 
@@ -443,7 +483,7 @@ function cleanDay(o){
   o=obj(o); const ex={}, src=obj(o.ex);
   for(const k in src){ const sl=obj(src[k]), by={}, moves=obj(sl.by);
     for(const n in moves){ const e=obj(moves[n]); if(/[<>&"]/.test(n)||!Array.isArray(e.reps)||!Array.isArray(e.done)) continue;
-      by[n]={w:num(e.w)&&e.w>=0?e.w:null,reps:e.reps.map(r=>num(r)?r:0),done:e.done.map(Boolean)}; }
+      by[n]={w:num(e.w)&&e.w>=0?e.w:null,reps:e.reps.map(r=>num(r)?r:0),done:e.done.map(Boolean)}; if(num(e.over)&&e.over>=0) by[n].over=e.over; }
     ex[k]={cur:Number.isInteger(sl.cur)?sl.cur:0,by}; if(typeof sl.pick==="string") ex[k].pick=sl.pick; }
   const d={ex,warm:Array.isArray(o.warm)?o.warm.map(Boolean):[],cardio:!!o.cardio,stretch:!!o.stretch}; if(num(o.at)) d.at=o.at;
   return d;
@@ -545,11 +585,12 @@ function curVar(date,slot){ const s=slotLog(date,slot,false), vs=varsOf(date,slo
   /* older logs stored only an index, so keep showing the move that was actually logged if the list order changed */
   if(s&&s.by){ const has=n=>{ const e=s.by[n]; return !!(e&&e.done&&e.done.some(Boolean)); }; if(!has(vs[i].n)){ const j=vs.findIndex(x=>has(x.n)); if(j>=0) i=j; } }
   return i; }
-function lastEntry(name,before){
-  const dates=Object.keys(S.days).filter(d=>d<before).sort().reverse();
-  for(const d of dates){ const ex=S.days[d].ex||{}; for(const k in ex){ const e=ex[k].by&&ex[k].by[name]; if(e&&e.done&&e.done.some(Boolean)) return {date:d,...e}; } }
-  return null;
+/* earlier sessions of a move, newest first */
+function pastEntries(name,before){
+  const out=[]; for(const d of Object.keys(S.days).filter(d=>d<before).sort().reverse()){ const ex=S.days[d].ex||{}; for(const k in ex){ const e=ex[k].by&&ex[k].by[name]; if(e&&e.done&&e.done.some(Boolean)){ out.push({date:d,...e}); break; } } }
+  return out;
 }
+const lastEntry = (name,before) => pastEntries(name,before)[0]||null;
 function entryFor(date,slot,vi,create){
   const v=varsOf(date,slot)[vi]; const s=slotLog(date,slot,create); if(!s) return null;
   let e=s.by[v.n];
@@ -562,13 +603,43 @@ function previewEntry(date,slot,vi){
   const v=varsOf(date,slot)[vi]; const last=lastEntry(v.n,date);
   return freshEntry(v,last);
 }
-function freshEntry(v,last){
-  const n=v.t.sets, reps=rng(n).map(i=>last&&Array.isArray(last.reps)&&Number.isFinite(last.reps[i])?last.reps[i]:v.t.min);
-  return {w:last&&last.w!=null?last.w:null,reps,done:rng(n).map(()=>false)};
+const freshEntry = (v,last) => ({w:last&&last.w!=null?last.w:null,reps:startReps(v,last,last?last.w:null),done:rng(v.t.sets).map(()=>false)});
+
+/* ---------- when to make a move harder ----------
+   All sets at the top of the range: one step up, and the reps start again from the bottom. A set that then falls below `low`
+   means the step was too big: back to the old load, and up to `more` reps before trying again. */
+function band(t){ const from=t.min===t.max?t.min-2:t.min, big=t.unit!=="次"; return {from,low:from-(big?10:2),more:t.max+(big?10:3)}; }
+/* an empty weight means bodyweight on moves that start without one, unknown on the others */
+const loadOf = (v,w) => w!=null?w:kindOf(v)==="hold"?0:null;
+const harder = (v,a,b) => { a=loadOf(v,a); b=loadOf(v,b); return a!==null&&b!==null&&(kindOf(v)==="assist"?a<b:a>b); };
+const fellShort = (v,e) => e.reps.some((r,i)=>e.done[i]&&r<band(v.t).low);
+/* the reps a set starts from: last time's, unless the load is no longer last time's */
+function startReps(v,last,w){
+  const {from}=band(v.t);
+  return rng(v.t.sets).map(i=>{ const r=last&&Array.isArray(last.reps)&&num(last.reps[i])?last.reps[i]:null;
+    return r===null?v.t.min:harder(v,w,last.w)?Math.min(r,from):harder(v,last.w,w)||last.over!=null?Math.max(r,from):r; });
 }
-function needsUp(name,t,before){
-  if(t.unit!=="次") return null; const l=lastEntry(name,before); if(!l) return null;
-  if(l.done.length===t.sets&&l.done.every(Boolean)&&l.reps.every(r=>r>=t.max)) return l; return null;
+function setWeight(date,slot,to){
+  const vi=curVar(date,slot), v=varsOf(date,slot)[vi], e=entryFor(date,slot,vi,true), last=lastEntry(v.n,date), w=to(e.w), was=startReps(v,last,e.w), now=startReps(v,last,w);
+  if(last&&harder(v,e.w,last.w)&&harder(v,e.w,w)&&fellShort(v,e)&&!harder(v,e.over,e.w)) e.over=e.w;  /* dropped back after a set that fell short */
+  if(e.over!=null&&!harder(v,e.over,w)) delete e.over;
+  e.reps=e.reps.map((r,i)=>!e.done[i]&&r===was[i]?now[i]:r); e.w=w; return e;  /* sets done or counted by hand keep their number */
+}
+/* today's advice about the load, "" when nothing should change */
+function loadNote(v,date){
+  const past=pastEntries(v.n,date), l=past[0], p=past[1]; if(!l) return "";
+  const k=kindOf(v), {unit:u,sets:n,max}=v.t, {from,low,more}=band(v.t), act=u==="米"?"走":u==="秒"?"撑":"做";
+  const full=x=>l.done.length>=n&&l.done.every(Boolean)&&l.reps.every(r=>r>=x), box=(cls,head,rest)=>`<div class="up${cls}"><p><b>${head}：</b>${rest}</p></div>`;
+  if(k==="body") return full(max)?box("","可以加难度了",`上次 ${n} 组都${act}满 ${max} ${u}。${HARDER[v.n]}`):"";
+  const less=k==="assist", go=less?"减":"加", who=less?"辅助":v.n==="农夫行走"?"每只手":"";
+  const kg=w=>w?` ${w} kg`:k==="hold"?"徒手":"原来的重量", back=w=>(less?"加回":k==="dumbbell"?"换回":"退回")+kg(w);
+  if(p&&harder(v,l.w,p.w)&&fellShort(v,l)) return box(" hold",`上次${go}多了`,`${(who+kg(l.w)).trim()} 有一组不到 ${low} ${u}。先${back(p.w)}，${act}到 ${more} ${u}再${go}。`);
+  /* a harder load tried from this one that fell short, dropped on the spot or kept for the whole session */
+  const tried=past.map((x,i)=>x.w!==l.w?null:x.over!=null?x.over:i&&harder(v,past[i-1].w,x.w)&&fellShort(v,past[i-1])?past[i-1].w:null).find(w=>w!==null), need=tried===undefined?max:more;
+  if(!full(need)) return tried===undefined?"":box(" hold",`先不${go}`,`试过${who}${kg(tried)}，有一组不到 ${low} ${u}。先用${who}${kg(l.w)}${l.w?" ":""}${act}到 ${more} ${u}再${go}。`);
+  if(less&&!l.w) return "";  /* no help left to take away */
+  const step=k==="hold"?HOLD[v.n][l.w?1:0]:{stack:"加最小的一格（有小旋钮就先加 2.5 kg）",bar:"两边各加一片最小的杠铃片",dumbbell:"换重一档的哑铃",assist:"把辅助减一格（数字越小越难）"}[k];
+  return box("",less?"该减辅助了":"该加重了",`上次${l.w||k==="hold"?who+kg(l.w)+"，":" "}${n} 组都${act}满 ${need} ${u}。这次${step}，从 ${from} ${u}${act}起；有一组${act}不到 ${low} ${u}，就${back(l.w)}。`);
 }
 function dayProgress(date){
   const t=typeOf(date), w=weekOf(date), sl=slotsOf(t); if(!sl.length) return null;
@@ -614,18 +685,36 @@ async function flush(){
 }
 function setSync(s){ UI.sync=s; const el=document.getElementById("sync"); if(el) renderSync(el); }
 function renderSync(el){ el.className="sync "+(UI.sync==="ok"?"ok":"local"); el.textContent=UI.sync==="ok"?"已同步到你的 Claude 账号，手机和电脑都能看到":UI.alert==="full"?"现在存不了记录，先导出备份":"目前只保存在这台设备的浏览器里"; }
-function openSheet(name){
-  const id=VID[name]; if(!id) return;
-  document.getElementById("sheet-title").textContent=name+(VID_EN.has(name)?"（英文）":"");
+let SHEET=null;
+function openSheet(title,clips,find){ SHEET={title,clips,find}; playClip(0); document.getElementById("sheet").hidden=false; }
+function playClip(i){
+  const {title,clips,find}=SHEET, c=clips[i], note=document.getElementById("sheet-note");
+  document.getElementById("sheet-title").textContent=title;
+  document.getElementById("sheet-clips").innerHTML=clips.length>1?clips.map((x,k)=>`<button class="chip" data-act="clip" data-v="${k}" aria-pressed="${k===i}">${x.t}</button>`).join(""):"";
   const f=document.createElement("iframe");
-  f.src="https://www.youtube-nocookie.com/embed/"+id+"?playsinline=1&rel=0&autoplay=1";
-  f.title=name+" 教学视频"; f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+  f.src=PLAYER+"/embed/"+c.id+"?playsinline=1&rel=0&autoplay=1"+(c.at?"&start="+c.at:"")+(c.en?"&hl=zh-CN&cc_load_policy=1&enablejsapi=1":"");
+  f.title=title+" 教学视频"; f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen";
   f.allowFullscreen=true; f.referrerPolicy="strict-origin-when-cross-origin";
-  const p=document.getElementById("player"); p.replaceChildren(f);
+  note.textContent=c.en?"英文讲解":"";
+  if(c.en) chineseCaptions(f,()=>{ note.textContent="英文讲解，配机器翻译的中文字幕，个别词会不准。字幕没出来的话，过一会儿再打开试试。"; });
+  document.getElementById("player").replaceChildren(f);
   const alt=document.getElementById("sheet-alt"); alt.replaceChildren();
   const mk=(t,h)=>{ const a=document.createElement("a"); a.textContent=t; a.href=h; a.target="_blank"; a.rel="noopener"; return a; };
-  alt.append("播不了？",mk("在 YouTube 打开",watch(name)),"　",mk("B站搜索",bili(name+" 教学")));
-  document.getElementById("sheet").hidden=false;
+  alt.append("播不了？",mk("在 YouTube 打开",clipLink(c)),"　",mk("B站搜索",bili(find)));
+}
+/* a clip that has captions reports them, often with none switched on yet: ask for YouTube's own Chinese translation. A clip without captions reports nothing */
+const PLAYER="https://www.youtube-nocookie.com";
+function chineseCaptions(f,done){
+  const say=o=>{ if(f.contentWindow) f.contentWindow.postMessage(JSON.stringify(Object.assign({id:1,channel:"widget"},o)),PLAYER); };
+  const hear=ev=>{
+    if(!f.isConnected) return window.removeEventListener("message",hear);
+    if(ev.source!==f.contentWindow) return;
+    let m=null; try{ m=JSON.parse(ev.data); }catch(e){}
+    const c=m&&m.event==="apiInfoDelivery"&&m.info&&m.info.captions; if(!c) return;
+    window.removeEventListener("message",hear);
+    say({event:"command",func:"setOption",args:["captions","track",{languageCode:c.track&&c.track.languageCode||"en",translationLanguage:{languageCode:"zh-Hans",languageName:"中文（简体）"}}]}); done();
+  };
+  window.addEventListener("message",hear); f.addEventListener("load",()=>say({event:"listening"}));
 }
 function closeSheet(){ document.getElementById("player").replaceChildren(); document.getElementById("sheet").hidden=true; }
 (async function connect(){
@@ -778,10 +867,9 @@ function renderToday(){
 function cardHTML(date,slot,no){
   const S0=SLOTS[slot], vs=varsOf(date,slot), vi=curVar(date,slot), v=vs[vi], e=previewEntry(date,slot,vi);
   const open=UI.open.has(slot), done=e.done.filter(Boolean).length;
-  const up=needsUp(v.n,v.t,date);
   const last=lastEntry(v.n,date);
   const unit=v.t.unit;
-  const n=v.t.sets;
+  const n=v.t.sets, gear=GEAR_OF[v.n];
   let h=`<article class="ex${done>=n?" done":""}" id="card-${slot}">
     <button class="ex-head" data-act="toggle" data-v="${slot}" aria-expanded="${open}">
       <span class="ex-no">${no}</span>
@@ -789,13 +877,13 @@ function cardHTML(date,slot,no){
       <span class="ex-right"><span class="ex-target">${fmtT(v.t)}${unit!=="次"?`<small style="font-size:14px"> ${unit}</small>`:""}</span>
       <span class="dots">${rng(n).map(i=>`<i class="${e.done[i]?"on":""}"></i>`).join("")}</span></span>
     </button>`;
-  if(up) h+=`<div class="up">该加重了：上次 ${up.w!=null?up.w+" kg ":""}${n} 组都做满 ${v.t.max} 次。哑铃 +1-2 kg，器械 +1 格，次数回到 ${v.t.min}。</div>`;
+  if(done<n) h+=loadNote(v,date);
   if(open){
     h+=`<div class="ex-body">
       <div class="vars">${vs.map((x,i)=>`<button class="chip" data-act="var" data-slot="${slot}" data-v="${i}" aria-pressed="${i===vi}"><span>${x.old?"旧动作":i===0?"主":"替代 "+i}</span>${x.n}</button>`).join("")}</div>
       <p class="tip"><span class="tip-lbl">要点</span>${v.tip}</p>
-      <div class="vids">
-        ${vbtn(v.n,"vid yt",ico.yt+(watch(v.n)?(STANDALONE?"播放视频":"看教学视频")+(VID_EN.has(v.n)?"（英文）":""):"中文教学"),yt(v.n+" 动作教学"))}
+      <div class="vids${gear?" four":""}">
+        ${vbtn(v.n,"vid yt",ico.yt+(watch(v.n)?(VID_EN.has(v.n)?"英文":"")+(STANDALONE?"动作视频":"教学视频"):"中文教学"),yt(v.n+" 动作教学"))}${gear?gbtn(gear,"vid yt",ico.yt+"器械怎么用"):""}
         <a class="vid" href="${bili(v.n+" 教学")}" target="_blank" rel="noopener">${ico.play}B站</a>
         <a class="vid" href="${yt(v.n+" 动作教学")}" target="_blank" rel="noopener">${ico.play}更多视频</a>
       </div>
@@ -829,7 +917,8 @@ function cardioHTML(date,ph,stepNo,long){
       <p>强度以“会喘但能说完整句子”为准。不扶扶手，扶着会大幅降低消耗。</p>
       <p class="sec-sub">${long?"前 3 分钟用 3-5% 低坡度走当热身，再调到目标坡度。跑步机、单车、椭圆机任选，时长一样。":"跑步机被占就换单车或椭圆机，时长一样。"}${"　坡度和速度只适用于跑步机；单车、椭圆机调阻力，强度同样以会喘但能说完整句子为准。"}</p>
       <div class="row2"><button class="btn pri" data-act="timer" data-v="${tmin*60}" data-l="有氧 ${tmin} 分钟">开始 ${tmin} 分钟计时</button>
-      <button class="btn" data-act="cardio" aria-pressed="${on}"${date>TODAY?" disabled":""}>${on?"已完成有氧":"标记完成"}</button></div>
+      <button class="btn" data-act="cardio" aria-pressed="${on}"${date>TODAY?" disabled":""}>${on?"已完成有氧":"标记完成"}</button>
+      ${gbtn("跑步机","btn yt",ico.yt+"跑步机怎么用")}</div>
     </div></section>`;
 }
 function stretchHTML(date,stepNo){
@@ -845,7 +934,9 @@ function stretchHTML(date,stepNo){
 function renderGuide(){
   document.body.className="t-C";
   const now=dayOf(TODAY), realW=now?now.n:0;
-  let h=`<section class="g-sec"><h2>加重规则</h2><div class="card"><p>某个动作 3 组都做满 12 次，下次就加重量（哑铃 +1-2 kg，器械 +1 格），次数回到 10 次重新往上爬。动作变形就不加。达到条件时，「今天」里的动作卡会提示你。</p></div></section>`;
+  let h=`<section class="g-sec"><h2>加重规则</h2><div class="card" style="display:grid;gap:10px"><p>每组都做满目标的最高次数（比如 10-12 次，就是 3 组都做满 12 次），下次就加重，次数回到 10 次重新往上爬。C 日的动作次数更高，以动作卡上写的为准。动作变形就不加。该加的时候，「今天」里的动作卡会提示你：</p>
+    <ul class="diet"><li>器械和绳索：加最小的一格。配重片旁边有小旋钮的，先用它加 2.5 kg。</li><li>史密斯和挂片的器械：两边各加一片最小的杠铃片。</li><li>哑铃：换重一档的，一般是 +1-2.5 kg。</li><li>辅助引体向上反过来：把辅助减一格，数字越小越难。</li><li>徒手动作：不加重量，换难一点的做法。</li></ul>
+    <p>加重后有一组做不到 8 次，就是加多了：退回原来的重量，做到 15 次再加。</p></div></section>`;
   h+=`<section class="g-sec"><h2>8 周进度</h2><div class="card tbl-wrap"><table><thead><tr><th>阶段</th><th>力量</th><th>爬坡</th></tr></thead><tbody>
     ${PHASES.map(p=>`<tr class="${realW>=p.w[0]&&realW<=p.w[1]?"cur":""}"><td style="white-space:nowrap">第 ${p.w[0]}-${p.w[1]} 周</td><td>${p.s}</td><td>${p.c}</td></tr>`).join("")}
   </tbody></table></div></section>`;
@@ -980,7 +1071,7 @@ document.addEventListener("click",ev=>{
     case "warm": { const d=dayLog(date,true); d.warm=d.warm||[]; d.warm[Number(v)]=!d.warm[Number(v)]; save(); b.setAttribute("aria-pressed",!!d.warm[Number(v)]); break; }
     case "toggle": UI.open.has(v)?UI.open.delete(v):UI.open.add(v); rerenderCard(v); break;
     case "var": { const s=slotLog(date,slot,true); s.cur=Number(v); s.pick=varsOf(date,slot)[Number(v)].n; save(); rerenderCard(slot); break; }
-    case "w": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true); e.w=Math.max(0,Math.round(((e.w||0)+Number(v))*2)/2); save(); rerenderCard(slot); break; }
+    case "w": setWeight(date,slot,w=>Math.max(0,Math.round(((w||0)+Number(v))*2)/2)); save(); rerenderCard(slot); break;
     case "rep": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.reps[i]=Math.max(0,e.reps[i]+Number(v)); save(); rerenderCard(slot); break; }
     case "set": { const vi=curVar(date,slot), e=entryFor(date,slot,vi,true), i=Number(b.dataset.i); e.done[i]=!e.done[i]; save(); rerenderCard(slot);
       const rest=slot[0]==="C"?Math.min(45,S.rest):S.rest;
@@ -995,7 +1086,9 @@ document.addEventListener("click",ev=>{
     case "rest-pref": S.rest=Number(v); save(); ["60","90","0"].forEach(x=>document.getElementById("rp"+x).setAttribute("aria-pressed",String(S.rest)===x)); break;
     case "bw-add": case "waist-add": addMeasure(act.slice(0,-4)); break;
     case "bw-del": case "waist-del": { const k=MEASURE[act.slice(0,-4)].key; S[k]=S[k].filter(x=>x.d!==v); save(); render(); break; }
-    case "sheet": openSheet(v); break;
+    case "sheet": if(VID[v]) openSheet(v,[{id:VID[v],en:VID_EN.has(v)}],v+" 教学"); break;
+    case "gear": openSheet(v+"怎么用",GEAR[v],"健身房 "+v+" 使用方法"); break;
+    case "clip": playClip(Number(v)); break;
     case "sheet-close": closeSheet(); break;
     case "export": exportBackup(); break;
     case "undo": if(UI.undo){ S=normalize(JSON.parse(UI.undo)); UI.date=null; save(); UI.msg="已撤销导入，恢复到导入之前。"; } render(); break;
@@ -1007,7 +1100,8 @@ document.getElementById("sheet").addEventListener("click",ev=>{ if(ev.target.id=
 document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!document.getElementById("sheet").hidden) closeSheet(); });
 document.addEventListener("change",ev=>{
   const el=ev.target; const act=el.dataset&&el.dataset.act; if(!act) return;
-  if(act==="win"){ const slot=el.dataset.slot, vi=curVar(UI.date,slot), e=entryFor(UI.date,slot,vi,true); const n=parseFloat(el.value); e.w=isFinite(n)&&n>=0?Math.round(n*2)/2:null; el.value=e.w===null?"":e.w; save(); }  /* no redraw: it would remove the button being pressed, and the press with it */
+  if(act==="win"){ const slot=el.dataset.slot, n=parseFloat(el.value), e=setWeight(UI.date,slot,()=>isFinite(n)&&n>=0?Math.round(n*2)/2:null); el.value=e.w===null?"":e.w; save();
+    document.querySelectorAll(`#card-${slot} .set .sv b`).forEach((b,i)=>b.textContent=e.reps[i]); }  /* no redraw: it would remove the button being pressed, and the press with it */
   if(act==="start") document.getElementById("start-ask").innerHTML=!isDate(el.value)||el.value===S.start?"":`<div class="note"><p>第 1 周改成从${wdName(el.value)} ${md(el.value)} 开始？已有的记录都会保留，还没练的日子会重新排。</p><div class="row2"><button class="btn pri" data-act="start-ok">确定改</button><button class="btn" data-act="start-no">不改</button></div></div>`;
   if(act==="import"&&el.files&&el.files[0]) el.files[0].text().then(importBackup,()=>importBackup(""));
 });
